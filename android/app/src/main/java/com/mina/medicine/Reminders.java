@@ -196,7 +196,7 @@ final class Reminders {
             if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(c, alarm ? CH_ALARM : CH_REMIND);
             else b = new Notification.Builder(c);
             b.setSmallIcon(R.drawable.ic_stat_pill)
-                    .setColor(0xFF0F766E)
+                    .setColor(0xFF0D3B8C)
                     .setContentTitle(title)
                     .setContentText(text)
                     .setStyle(new Notification.BigTextStyle().bigText(text))
