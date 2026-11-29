@@ -2,6 +2,7 @@ package com.mina.medicine;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.KeyguardManager;
 import android.app.TimePickerDialog;
 import android.content.Intent;
 import android.graphics.Color;
@@ -200,13 +201,27 @@ public class DoseAlertActivity extends Activity {
 
         TextView app = text("Open the app", 15, LIGHT, false);
         app.setPadding(dp(16), dp(18), dp(16), dp(6));
-        app.setOnClickListener(v -> {
+        app.setOnClickListener(v -> openApp());
+        root.addView(app);
+    }
+
+    /** Only this needs the phone unlocked: asks for the fingerprint / PIN, then opens the app. */
+    private void openApp() {
+        final Runnable go = () -> {
             Intent i = new Intent(this, MainActivity.class);
             i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             startActivity(i);
             finish();
-        });
-        root.addView(app);
+        };
+        KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26 && km != null && km.isKeyguardLocked()) {
+            km.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
+                @Override
+                public void onDismissSucceeded() { go.run(); }
+            });
+        } else {
+            go.run();
+        }
     }
 
     private void after() {
