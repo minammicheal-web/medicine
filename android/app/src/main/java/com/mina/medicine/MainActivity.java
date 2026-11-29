@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "Android");
         web.addJavascriptInterface(new M3Update(this, web, "medicine"), "M3U");
         web.addJavascriptInterface(new M3Feedback(this, web), "M3");
+        web.addJavascriptInterface(new MKNative(this, web), "MKN");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
