@@ -19,6 +19,7 @@ public class ActionReceiver extends BroadcastReceiver {
         if ("taken".equals(act)) Reminders.taken(c, item);
         else if ("snooze".equals(act)) Reminders.later(c, item, System.currentTimeMillis() + Reminders.snoozeMin(item) * 60000L);
         else Reminders.clear(c, item);
+        MedWidget.update(c);
         DoseAlertActivity.refreshIfOpen();
     }
 }

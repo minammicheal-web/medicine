@@ -152,6 +152,8 @@ main .ms-l{background:var(--bg)}
 .lk .src{font-size:12px;color:var(--muted);margin-top:8px}
 .lk pre{white-space:pre-wrap;font:13px/1.45 system-ui,sans-serif;margin:8px 0 0;max-height:220px;overflow:auto}
 .lk .sug{background:var(--soft);color:var(--accent);border-radius:10px;padding:10px 12px;font-weight:700;margin-top:8px}
+.mthumb{border-radius:12px;object-fit:cover;background:var(--bg);border:1px solid var(--line);cursor:pointer;display:inline-block;vertical-align:middle}
+.why .chips{flex-wrap:wrap;overflow:visible}.why .chip{padding:6px 12px;font-size:13px}
 .warnbox{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13px;margin-top:10px}
 .prod{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:9px 11px;margin-top:6px;font:inherit;font-size:14px;cursor:pointer}
 .prod.on{border-color:var(--accent);background:var(--soft)}
@@ -1553,7 +1555,7 @@ function medReset(){const AR=/^ar/i.test(document.documentElement.lang||'');
     apply:(sc,f,t)=>{const L=new Set(pick(sc));if(f)L.forEach(c=>{Object.keys(c.log||{}).forEach(k=>{if(inR(k,f,t))delete c.log[k]})});else S.courses=S.courses.filter(c=>!L.has(c));save();render()},
     wipe:()=>{S=defaults();save();applyTheme();view='home';render()},
     done:m=>toast(m)})}
-function defaults(){return {profiles:[{id:'me',name:'Me'}],active:'all',courses:[],lib:{},settings:{theme:'auto',remindOn:true,style:'full',snooze:'10',doctor:true,autoClear:'off',stockWarn:'2'}}}
+function defaults(){return {profiles:[{id:'me',name:'Me'}],active:'all',courses:[],lib:{},vitals:[],settings:{theme:'auto',remindOn:true,style:'full',snooze:'10',repeat:'10',quietOn:false,quietFrom:'23:00',quietTo:'07:00',quietMode:'silent',missAfter:'30',doctor:true,autoClear:'off',stockWarn:'2'}}}
 function load(){
   const d=defaults();let raw=null;
   try{raw=localStorage.getItem(KEY)}catch(e){raw=mem}
@@ -1563,6 +1565,7 @@ function load(){
     if(typeof p.active==='string')d.active=p.active;
     if(Array.isArray(p.courses))d.courses=p.courses;
     if(p.lib&&typeof p.lib==='object')d.lib=p.lib;
+    if(Array.isArray(p.vitals))d.vitals=p.vitals;
     if(p.settings)Object.keys(d.settings).forEach(k=>{if(p.settings[k]!==undefined)d.settings[k]=p.settings[k]});
   }catch(e){}}
   if(d.active!=='all'&&!d.profiles.some(p=>p.id===d.active))d.active='all';
@@ -1603,6 +1606,8 @@ function info(c){
 }
 /* a dose put off from the reminder ("Later" / "Snooze") keeps its place but is due at l.to */
 const done=(c,t)=>{const l=c.log&&c.log[t];return !!l&&l.s!=='later'};
+/* sets a dose mark, remembering that it had been put off ("pp") for the doctor report */
+function setLog(c,t,o){c.log=c.log||{};const p=c.log[t];if(p&&(p.s==='later'||p.pp))o.pp=1;c.log[t]=o}
 function status(c,t){
   const l=c.log&&c.log[t];
   if(l&&l.s!=='later')return l.s;
@@ -1724,8 +1729,8 @@ function pullTaken(){
   let a=[];try{a=JSON.parse(Android.pullTaken()||'[]')}catch(e){}
   let ch=false;
   a.forEach(x=>{const c=S.courses.find(k=>k.id===x.cid);if(!c)return;c.log=c.log||{};
-    if(x.s==='later'){if(!done(c,x.dt))c.log[x.dt]={s:'later',to:x.to,at:x.at||Date.now()}}
-    else c.log[x.dt]={s:'taken',at:x.at||Date.now()};
+    if(x.s==='later'){if(!done(c,x.dt))c.log[x.dt]={s:'later',to:x.to,at:x.at||Date.now(),pp:1}}
+    else setLog(c,x.dt,{s:'taken',at:x.at||Date.now()});
     ch=true});
   return ch;
 }
@@ -1797,6 +1802,12 @@ function applySelect(id,v){
     case 'theme':S.settings.theme=v;applyTheme();save();render();break;
     case 'stockWarn':S.settings.stockWarn=v;save();render();break;
     case 'style':S.settings.style=v;save();render();break;
+    case 'repeat':S.settings.repeat=v;save();render();break;
+    case 'missAfter':S.settings.missAfter=v;save();render();break;
+    case 'quietMode':S.settings.quietMode=v;save();render();break;
+    case 'f-ask':if(draft){draft.ask=v==='none'?'':v}break;
+    case 'rpwho':RP.who=v;break;
+    case 'rpdays':RP.days=v;break;
     case 'snooze':S.settings.snooze=v;save();render();break;
     case 'autoClear':S.settings.autoClear=v;autoClear();save();render();if(v!=='off')toast('Finished courses will be erased automatically');break;
   }
@@ -1810,7 +1821,154 @@ function chips(){
 const who=c=>multi()?' · '+esc(profile(c.pid).name):'';
 function doseRow(c,t,showDay){
   const s=status(c,t);
-  return '<button class="dose" data-a="dose" data-id="'+c.id+'" data-t="'+t+'"><span class="tm">'+(showDay?'':'')+hm(new Date(t))+'</span><span class="what"><b>'+esc(c.name)+'</b><span>'+esc(amountText(c.amount,c.unit))+who(c)+'</span></span>'+stTag(s)+'</button>';
+  const w=whyOf(c,t);
+  return '<button class="dose" data-a="dose" data-id="'+c.id+'" data-t="'+t+'"><span class="tm">'+(showDay?'':'')+hm(new Date(t))+'</span><span class="what"><b>'+esc(c.name)+'</b><span>'+esc(amountText(c.amount,c.unit))+who(c)+(w?' · 📝 '+esc(w):'')+'</span></span>'+stTag(s)+'</button>';
+}
+
+/* ================= readings: blood pressure, sugar, temperature, weight ================= */
+const VT={bp:['Blood pressure','mmHg','🩸'],sugar:['Blood sugar','mg/dL','🍬'],temp:['Temperature','°C','🌡️'],weight:['Weight','kg','⚖️']};
+const VT_ASK=[['none','No'],['bp','Blood pressure'],['sugar','Blood sugar'],['temp','Temperature'],['weight','Weight']];
+let vtSel='bp',RF=null;
+const vtVal=r=>r.ty==='bp'?fnum(r.a)+'/'+fnum(r.b)+(r.p?' · pulse '+fnum(r.p):''):fnum(r.a);
+const vtList=(ty,pid)=>S.vitals.filter(r=>r.ty===ty&&(pid?r.pid===pid:(S.active==='all'||r.pid===S.active))).sort((a,b)=>b.at-a.at);
+function readingSheet(o){
+  o=Object.assign({ty:'bp',pid:S.active!=='all'?S.active:S.profiles[0].id,a:'',b:'',p:'',n:'',med:''},o||{});RF=o;
+  const ty=o.ty,f=(k,l,ph)=>'<label style="margin:0">'+esc(l)+'<input type="number" inputmode="decimal" step="any" id="vt-'+k+'" value="'+esc(o[k]||'')+'" placeholder="'+esc(ph)+'"></label>';
+  openModal('<h3>Add a reading'+(o.med?' · after '+esc(o.med):'')+'</h3>'+
+    (multi()?'<div class="chips" style="margin-top:10px">'+S.profiles.map(p=>'<button class="chip'+(p.id===o.pid?' on':'')+'" data-a="vtwho" data-id="'+esc(p.id)+'">'+esc(p.name)+'</button>').join('')+'</div>':'')+
+    '<div class="chips" style="margin-top:10px">'+Object.keys(VT).map(k=>'<button class="chip'+(k===ty?' on':'')+'" data-a="vtty" data-id="'+k+'">'+VT[k][2]+' '+esc(VT[k][0])+'</button>').join('')+'</div>'+
+    (ty==='bp'?'<div class="two">'+f('a','Upper (systolic)','120')+f('b','Lower (diastolic)','80')+'</div>'+f('p','Pulse (optional)','72'):
+      f('a',VT[ty][0]+' ('+VT[ty][1]+')',ty==='sugar'?'110':ty==='temp'?'37':'70'))+
+    '<label>Note (optional)<input id="vt-n" value="'+esc(o.n||'')+'" placeholder="e.g. before breakfast"></label>'+
+    '<div class="btns"><button class="btn ghost" data-a="close">Cancel</button><button class="btn" data-a="vtsave">Save</button></div>');
+}
+function readForm(){const g=k=>{const e=$('#vt-'+k);return e?e.value:''};return Object.assign({},RF,{a:g('a'),b:g('b'),p:g('p'),n:g('n')})}
+function saveReading(){
+  const o=readForm(),a=num(o.a),b=num(o.b);
+  if(!(a>0)||(o.ty==='bp'&&!(b>0))){toast('Enter the reading');return}
+  const r={id:uid(),pid:o.pid,at:Date.now(),ty:o.ty,a:a,n:(o.n||'').trim()};
+  if(o.ty==='bp'){r.b=b;if(num(o.p)>0)r.p=num(o.p)}
+  if(o.med)r.med=o.med;
+  S.vitals.push(r);vtSel=o.ty;save();closeModal();render();toast('Reading saved');
+}
+/* a medicine can ask for a reading each time it is taken in the app */
+function askReading(c){if(c&&c.ask&&VT[c.ask])setTimeout(()=>readingSheet({ty:c.ask,pid:c.pid,med:c.name}),450)}
+function sparkline(list){
+  const pts=list.slice(0,20).reverse();if(pts.length<2)return '';
+  const W=300,Hh=60,vs=pts.map(r=>r.a),lo=Math.min(...vs),hi=Math.max(...vs),sp=hi-lo||1;
+  const xy=pts.map((r,i)=>[i*W/(pts.length-1),Hh-6-(r.a-lo)/sp*(Hh-12)]);
+  const d=xy.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  return '<svg viewBox="-4 0 308 60" style="width:100%;height:60px;margin-top:8px" preserveAspectRatio="none"><path d="'+d+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+
+    '<circle cx="'+xy[xy.length-1][0]+'" cy="'+xy[xy.length-1][1]+'" r="4" fill="var(--accent)"/></svg>';
+}
+function readingsCard(){
+  const any=S.vitals.some(r=>S.active==='all'||r.pid===S.active);
+  let h='<section class="card"><div class="line" style="align-items:center"><h3 style="margin:0">Readings</h3><button class="btn ghost" style="flex:0 0 auto;padding:8px 14px" data-a="vtadd">+ Add</button></div>';
+  if(!any)return h+'<div class="muted small" style="margin-top:6px">Record blood pressure, sugar, temperature or weight. A medicine can also ask for a reading each time you take it (open it › Edit).</div></section>';
+  h+='<div class="chips" style="margin-top:10px">'+Object.keys(VT).map(k=>{const l=vtList(k)[0];return '<button class="chip'+(k===vtSel?' on':'')+'" data-a="vtsel" data-id="'+k+'">'+VT[k][2]+' '+(l?esc(vtVal(l)):'—')+'</button>'}).join('')+'</div>';
+  const L=vtList(vtSel);
+  if(!L.length)return h+'<div class="muted small">No '+esc(VT[vtSel][0].toLowerCase())+' readings yet.</div></section>';
+  h+=sparkline(L);
+  h+=L.slice(0,6).map(r=>'<button class="dose" data-a="vtdel" data-id="'+r.id+'"><span class="tm">'+hm(new Date(r.at))+'</span><span class="what"><b>'+esc(vtVal(r))+' '+esc(VT[r.ty][1])+'</b><span>'+esc(dayWord(r.at)+(multi()?' · '+profile(r.pid).name:'')+(r.med?' · after '+r.med:'')+(r.n?' · '+r.n:''))+'</span></span></button>').join('');
+  return h+'<div class="muted small center" style="margin-top:6px">Tap a reading to delete it</div></section>';
+}
+
+/* ================= a note on a dose: why it was missed, skipped or put off ================= */
+const REASONS=['Forgot','Fell asleep','Not at home','Felt sick','Upset stomach','Ran out','Side effects'];
+const whyOf=(c,t)=>(c.why&&c.why[t])||'';
+function whyHtml(c,t){
+  const v=whyOf(c,t);
+  return '<div class="why" data-wid="'+c.id+'" data-wt="'+t+'"><div class="chips" style="margin:10px 0 0">'+REASONS.map(r=>'<button type="button" class="chip'+(v===r?' on':'')+'" data-wc="'+esc(r)+'">'+esc(r)+'</button>').join('')+'</div>'+
+    '<label style="margin-top:8px">Note<input data-why="1" value="'+esc(v)+'" placeholder="Why was it missed or put off?"></label></div>';
+}
+function setWhy(box,v){
+  const c=S.courses.find(x=>x.id===box.dataset.wid);if(!c)return;const t=+box.dataset.wt;
+  c.why=c.why||{};v=String(v||'').trim();if(v)c.why[t]=v;else delete c.why[t];save();
+  box.querySelectorAll('[data-wc]').forEach(b=>{const on=b.dataset.wc===v;if(b.classList.contains('on')!==on)b.classList.toggle('on',on)});
+  const i=box.querySelector('[data-why]');if(i&&i.value!==v)i.value=v;
+}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-wc]');if(!b)return;const box=b.closest('.why');if(!box)return;const c=S.courses.find(x=>x.id===box.dataset.wid);setWhy(box,c&&whyOf(c,+box.dataset.wt)===b.dataset.wc?'':b.dataset.wc)});
+document.addEventListener('change',ev=>{const i=ev.target;if(i.dataset&&i.dataset.why){const box=i.closest('.why');if(box)setWhy(box,i.value)}});
+
+/* ================= photo of the box or the prescription ================= */
+function pickPhoto(){
+  let f=$('#photofile');
+  if(!f){f=document.createElement('input');f.type='file';f.accept='image/*';f.id='photofile';f.hidden=true;document.body.appendChild(f);
+    f.addEventListener('change',()=>{const x=f.files[0];f.value='';if(x)shrinkPhoto(x).then(d=>{if(draft){draft.photo=d;render()}}).catch(()=>toast('Could not read that photo'))})}
+  f.click();
+}
+function shrinkPhoto(file){return new Promise((res,rej)=>{
+  const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const m=900,k=Math.min(1,m/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);
+    cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);res(cv.toDataURL('image/jpeg',0.72))};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u;
+})}
+const thumb=(c,sz)=>c.photo?'<img class="mthumb" src="'+c.photo+'" data-a="photo" data-id="'+c.id+'" alt="" style="width:'+sz+'px;height:'+sz+'px">':'';
+
+/* ================= report for the doctor (printed to PDF) ================= */
+let RP={who:'all',days:'30'};
+function reportSheet(){
+  RP={who:S.active,days:RP.days||'30'};
+  openModal('<h3>📄 Report for the doctor</h3><div class="muted small">Doses taken, missed and put off, the notes you added, and your readings. On the next screen choose <b>Save as PDF</b> or share it.</div>'+
+    (multi()?'<div style="margin-top:12px">'+msel('rpwho','For',[['all','Everyone']].concat(S.profiles.map(p=>[p.id,p.name])),RP.who)+'</div>':'')+
+    '<div style="margin-top:12px">'+msel('rpdays','Period',[['7','Last 7 days'],['30','Last 30 days'],['90','Last 3 months'],['all','Everything']],RP.days)+'</div>'+
+    '<div class="btns"><button class="btn ghost" data-a="close">Cancel</button><button class="btn" data-a="rpmake">Make the report</button></div>');
+}
+function reportHtml(){
+  const now=Date.now(),from=RP.days==='all'?0:now-(+RP.days)*DAY,who=RP.who||'all';
+  const people=who==='all'?S.profiles:S.profiles.filter(p=>p.id===who);
+  const E=x=>esc(String(x==null?'':x)),dd=t=>new Date(t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  let h='<!DOCTYPE html><html><head><meta charset="utf-8"><title>Medicine report</title><style>'+
+    'body{font:12px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0a1a33;margin:28px}h1{font-size:22px;margin:0;color:#0d3b8c}h2{font-size:16px;margin:22px 0 8px;border-bottom:2px solid #0d3b8c;padding-bottom:4px}'+
+    'h3{font-size:13px;margin:14px 0 6px}.sub{color:#55647c;margin:4px 0 0}table{width:100%;border-collapse:collapse;margin:4px 0}th,td{text-align:left;padding:5px 6px;border-bottom:1px solid #e0e6ef;vertical-align:top}'+
+    'th{background:#f1f4f9;font-size:11px;color:#55647c;text-transform:uppercase;letter-spacing:.03em}.n{text-align:right;white-space:nowrap}.bad{color:#dc2626;font-weight:700}.ok{color:#15803d;font-weight:700}.warn{color:#b45309;font-weight:700}.muted{color:#55647c}'+
+    '.foot{margin-top:26px;color:#55647c;font-size:10px}</style></head><body>'+
+    '<h1>Medicine report</h1><div class="sub">'+(RP.days==='all'?'All records':'From '+E(dLong(from))+' to '+E(dLong(now)))+' · made '+E(dd(now))+'</div>';
+  people.forEach(p=>{
+    const cs=S.courses.filter(c=>c.pid===p.id);
+    const rows=[],evs=[];
+    cs.forEach(c=>{
+      let tk=0,ms=0,sk=0,pp=0,mv=0;
+      doses(c).forEach(t=>{
+        const l=c.log&&c.log[t],w=l&&l.s==='later'?l.to:t;if(t<from||w>now)return;
+        const st=status(c,t);if(st==='upcoming'||st==='later')return;
+        if(st==='taken')tk++;else if(st==='skipped')sk++;else if(st==='missed')ms++;
+        if(l&&l.pp)pp++;
+        if(st!=='taken'||(l&&l.pp)||whyOf(c,t))evs.push({t:t,c:c,st:st==='due'?'due':st,pp:!!(l&&l.pp),at:l&&l.at,why:whyOf(c,t)});
+      });
+      (c.moves||[]).forEach(m=>{if(m.on>=from){mv++;evs.push({t:m.from,c:c,st:'moved',to:m.to,why:whyOf(c,m.from)})}});
+      const all=tk+ms+sk;if(!all&&!mv)return;
+      const i=info(c);
+      rows.push('<tr><td><b>'+E(c.name)+'</b><br><span class="muted">'+E(amountText(c.amount,c.unit)+' '+everyText(c.every,c.everyU))+' · '+E(dt(i.first))+' → '+E(dt(i.last))+'</span></td>'+
+        '<td class="n">'+tk+' / '+all+'</td><td class="n '+(all&&tk/all>=.9?'ok':all&&tk/all>=.7?'warn':'bad')+'">'+(all?Math.round(tk/all*100)+'%':'—')+'</td><td class="n">'+(ms?'<span class="bad">'+ms+'</span>':'0')+'</td><td class="n">'+sk+'</td><td class="n">'+pp+'</td><td class="n">'+mv+'</td></tr>');
+    });
+    const vs=S.vitals.filter(r=>r.pid===p.id&&r.at>=from).sort((a,b)=>a.at-b.at);
+    if(!rows.length&&!vs.length)return;
+    h+='<h2>'+E(p.name)+'</h2>';
+    if(rows.length)h+='<h3>Medicines</h3><table><tr><th>Medicine</th><th class="n">Taken</th><th class="n">On track</th><th class="n">Missed</th><th class="n">Skipped</th><th class="n">Put off</th><th class="n">Rescheduled</th></tr>'+rows.join('')+'</table>';
+    if(evs.length){
+      evs.sort((a,b)=>a.t-b.t);
+      const lab={missed:'<span class="bad">Missed</span>',skipped:'<span class="warn">Skipped</span>',taken:'<span class="ok">Taken</span>',due:'Not answered',moved:'Rescheduled'};
+      h+='<h3>Missed, skipped, put off and rescheduled doses</h3><table><tr><th>Due</th><th>Medicine</th><th>What happened</th><th>Note</th></tr>'+evs.map(e=>'<tr><td>'+E(dd(e.t))+'</td><td>'+E(e.c.name)+'</td><td>'+(lab[e.st]||E(e.st))+(e.st==='moved'?' to '+E(dd(e.to)):'')+(e.pp&&e.st!=='moved'?' · put off'+(e.st==='taken'&&e.at?', taken '+E(dd(e.at)):''):'')+'</td><td>'+E(e.why)+'</td></tr>').join('')+'</table>';
+    }
+    if(vs.length){
+      h+='<h3>Readings</h3>';
+      Object.keys(VT).forEach(k=>{const L=vs.filter(r=>r.ty===k);if(!L.length)return;
+        const av=f=>fnum(Math.round(L.reduce((a,r)=>a+(+r[f]||0),0)/L.length*10)/10),mn=f=>fnum(Math.min(...L.map(r=>+r[f]))),mx=f=>fnum(Math.max(...L.map(r=>+r[f])));
+        const sum=k==='bp'?'average '+av('a')+'/'+av('b')+' (lowest '+mn('a')+'/'+mn('b')+', highest '+mx('a')+'/'+mx('b')+')':'average '+av('a')+' (lowest '+mn('a')+', highest '+mx('a')+')';
+        h+='<div style="margin:8px 0 2px"><b>'+E(VT[k][0])+'</b> ('+E(VT[k][1])+') — '+L.length+' reading'+(L.length===1?'':'s')+', '+E(sum)+'</div>'+
+          '<table><tr><th>When</th><th class="n">Value</th><th>Note</th></tr>'+L.map(r=>'<tr><td>'+E(dd(r.at))+'</td><td class="n">'+E(vtVal(r))+'</td><td>'+E((r.med?'after '+r.med+(r.n?' · ':''):'')+(r.n||''))+'</td></tr>').join('')+'</table>';
+      });
+    }
+  });
+  if(h.indexOf('<h2>')<0)h+='<p class="muted" style="margin-top:20px">Nothing recorded in this period.</p>';
+  return h+'<div class="foot">Made with the Medicine app. "On track" = doses taken out of doses that were due (taken, missed and skipped).</div></body></html>';
+}
+function makeReport(){
+  const html=reportHtml();closeModal();
+  if(window.Android&&typeof Android.printHtml==='function'){Android.printHtml(html,'Medicine report '+ymd(new Date()));return}
+  const w=window.open('','_blank');if(!w){toast('Allow pop-ups to make the report');return}
+  w.document.write(html);w.document.close();setTimeout(()=>w.print(),300);
 }
 
 /* ================= views ================= */
@@ -1824,7 +1982,7 @@ function vHome(){
   const due=dosesBetween(now-DAY*3,now+60000).filter(x=>status(x.c,x.t)==='due');
   due.forEach(x=>{
     const lt=x.c.log&&x.c.log[x.t];
-    h+='<section class="card center next"><div class="muted small">Due now'+who(x.c)+'</div><div class="nm">'+esc(x.c.name)+'</div><div>'+esc(amountText(x.c.amount,x.c.unit))+' · '+hm(new Date(x.t))+(lt&&lt.s==='later'?' · put off to '+hm(new Date(lt.to)):'')+'</div>'+
+    h+='<section class="card center next">'+(x.c.photo?'<div style="margin-bottom:6px">'+thumb(x.c,64)+'</div>':'')+'<div class="muted small">Due now'+who(x.c)+'</div><div class="nm">'+esc(x.c.name)+'</div><div>'+esc(amountText(x.c.amount,x.c.unit))+' · '+hm(new Date(x.t))+(lt&&lt.s==='later'?' · put off to '+hm(new Date(lt.to)):'')+'</div>'+
       '<div class="btns"><button class="btn ghost" data-a="mark" data-s="skipped" data-id="'+x.c.id+'" data-t="'+x.t+'">Skip</button><button class="btn" data-a="mark" data-s="taken" data-id="'+x.c.id+'" data-t="'+x.t+'">✓ Taken</button></div></section>';
   });
   /* next dose */
@@ -1865,6 +2023,7 @@ function courseCard(c){
   const st=i.state==='finished'?tag('ok','Finished'):i.state==='upcoming'?tag('info','Starts '+dayWord(i.first)):tag('info','Active');
   return '<section class="card course'+(open?' open':'')+'"><button class="chead" data-a="toggle" data-id="'+c.id+'"><b>'+esc(c.name)+'</b>'+(multi()&&S.active==='all'?'<span class="muted small">'+esc(profile(c.pid).name)+'</span>':'')+ARROW+'</button>'+
     '<div class="cbody"><div class="cin"><div class="cinfo" data-a="sched" data-id="'+c.id+'" role="button">'+
+    (c.photo?'<div style="float:right;margin:0 0 6px 10px">'+thumb(c,64)+'</div>':'')+
     '<div class="cst">'+st+'<span class="muted small">'+esc(amountText(c.amount,c.unit))+' '+esc(everyText(c.every,c.everyU))+' for '+esc(tUnit(num(c.dur),c.durU))+'</span></div>'+
     '<div class="bar"><i style="width:'+pct+'%"></i></div>'+
     '<div class="line small"><span class="muted">Doses taken</span><b>'+i.taken+' / '+i.total+(i.missed?' · <span style="color:var(--danger-fg)">'+i.missed+' missed</span>':'')+'</b></div>'+
@@ -1893,8 +2052,8 @@ function vMeds(){
 
 function vHist(){
   const now=Date.now(),from=now-30*DAY;
-  const list=dosesBetween(from,now+1).filter(x=>status(x.c,x.t)!=='upcoming').reverse();
-  let h=chips();
+  const list=dosesBetween(from,now+1).filter(x=>{const s=status(x.c,x.t);return s!=='upcoming'&&s!=='later'}).reverse();
+  let h=chips()+'<button class="btn ghost full" style="margin-bottom:14px" data-a="report">📄 Report for the doctor (PDF)</button>'+readingsCard();
   if(!list.length)return h+'<section class="card"><div class="empty">No doses yet. Past doses of the last 30 days show here.</div></section>';
   const tk=list.filter(x=>status(x.c,x.t)==='taken').length,ms=list.filter(x=>status(x.c,x.t)==='missed').length;
   h+='<div class="stats"><div class="stat"><b>'+Math.round(tk/list.length*100)+'%</b><span>Doses taken on time</span></div><div class="stat"><b>'+ms+'</b><span>Missed doses</span></div></div>';
@@ -1922,6 +2081,14 @@ function vSettings(){
     msel('style','How a dose reminder looks',[['full','Full screen · short tone'],['alarm','Full screen · rings like an alarm'],['simple','Normal notification']],s.style||'full')+
     msel('snooze','Snooze for',[['5','5 minutes'],['10','10 minutes'],['15','15 minutes'],['30','30 minutes']],String(s.snooze||10))+
     fullScreenHelp()+
+    msel('repeat','If I don\'t answer, remind me again',[['off','No'],['5','Every 5 minutes (3 times)'],['10','Every 10 minutes (3 times)'],['15','Every 15 minutes (3 times)']],String(s.repeat||'off'))+
+    msel('missAfter','Tell me a dose was missed after',[['off','Don\'t tell me'],['15','15 minutes'],['30','30 minutes'],['60','1 hour'],['120','2 hours']],String(s.missAfter||'off'))+
+    '<div class="muted small" style="margin-top:6px">The missed-dose alert has a WhatsApp button for whoever follows that person — add their number in <b>People</b>.</div>'+
+    '<h4 style="margin-top:18px">Quiet hours</h4>'+
+    '<label class="chkline"><input type="checkbox" data-flag="quietOn"'+(s.quietOn?' checked':'')+'> Quiet hours at night</label>'+
+    (s.quietOn?'<div class="two">'+pickField('qfrom','From',s.quietFrom||'23:00',CLOCK_IC)+pickField('qto','To',s.quietTo||'07:00',CLOCK_IC)+'</div>'+
+      msel('quietMode','Doses in quiet hours',[['silent','Silently (no sound)'],['delay','When quiet hours end']],s.quietMode||'silent')+
+      '<div class="muted small" style="margin-top:6px">Only put doses off to the morning if your doctor says the time is flexible.</div>':'')+
     '<label class="chkline"><input type="checkbox" data-flag="doctor"'+(s.doctor?' checked':'')+'> Remind me to visit the doctor when a course ends</label>'+
     '<div class="muted small" style="margin-top:6px">Each dose reminder has <b>Snooze</b>, <b>✓ Taken</b> and <b>Later…</b> (pick when to be reminded again). Missed doses can be rescheduled from the dose list — the course end date moves with them.</div>'+
     '<button class="btn ghost full" style="margin-top:14px" data-a="testnotif">Send a test notification</button></section>'+
@@ -1947,7 +2114,7 @@ function openAdd(){draft=newDraft();lk=null;go('edit')}
 function openEdit(id){
   const c=S.courses.find(x=>x.id===id);if(!c)return;
   const s=new Date(c.start);
-  draft={id:c.id,pid:c.pid,name:c.name,amount:String(c.amount),unit:c.unit,date:ymd(s),time:hm(s),every:String(c.every),everyU:c.everyU,dur:String(c.dur),durU:c.durU,notes:c.notes||''};
+  draft={id:c.id,pid:c.pid,name:c.name,amount:String(c.amount),unit:c.unit,date:ymd(s),time:hm(s),every:String(c.every),everyU:c.everyU,dur:String(c.dur),durU:c.durU,notes:c.notes||'',photo:c.photo||'',ask:c.ask||''};
   Object.assign(draft,stDraftFrom(c));
   lk=null;go('edit');
 }
@@ -1987,7 +2154,7 @@ function stockPrevHtml(){
 }
 function draftCourse(){
   const d=draft;
-  return {id:d.id||'x',pid:d.pid,name:d.name.trim(),amount:num(d.amount),unit:d.unit,start:d.date+'T'+d.time,every:num(d.every),everyU:d.everyU,dur:num(d.dur),durU:d.durU,notes:d.notes.trim(),log:{},stock:draftStock()};
+  return {id:d.id||'x',pid:d.pid,name:d.name.trim(),amount:num(d.amount),unit:d.unit,start:d.date+'T'+d.time,every:num(d.every),everyU:d.everyU,dur:num(d.dur),durU:d.durU,notes:d.notes.trim(),log:{},stock:draftStock(),photo:d.photo||'',ask:d.ask||''};
 }
 function draftProblem(c){
   if(!c.name)return 'Enter the medicine name';
@@ -2033,6 +2200,10 @@ function vEdit(){
     '<h4 style="margin-top:18px">For how long</h4><div class="unitrow"><label style="margin:0">Duration<input type="number" inputmode="decimal" step="1" min="0" data-f="dur" value="'+esc(d.dur)+'"></label>'+msel('f-durU','Time unit',DUR_UNITS,d.durU)+'</div>'+
     '<div class="prev" id="preview">'+previewHtml()+'</div>'+
     '<label>Notes (optional)<input data-f="notes" value="'+esc(d.notes)+'" placeholder="e.g. after meals"></label></section>';
+  h+='<section class="card"><h4>Photo of the box or prescription</h4>'+
+    (d.photo?'<img src="'+d.photo+'" alt="" style="width:100%;max-height:260px;object-fit:contain;border-radius:14px;background:var(--bg);margin-top:6px"><div class="btns"><button class="btn ghost" data-a="addphoto">Change photo</button><button class="btn ghost" data-a="delphoto">Remove</button></div>':
+      '<div class="muted small">So you can recognise the medicine quickly. Take a photo or pick one.</div><div class="btns"><button class="btn ghost" data-a="addphoto">📷 Add a photo</button></div>')+'</section>';
+  h+='<section class="card"><h4>Readings</h4>'+msel('f-ask','After each dose, ask me for a reading',VT_ASK,d.ask||'none')+'<div class="muted small" style="margin-top:6px">e.g. blood pressure after a pressure medicine. Readings show in History and in the doctor report.</div></section>';
   h+=stockFormHtml();
   h+='<button class="btn big" data-a="savecourse">'+(d.id?'Save changes':'Save &amp; set reminders')+'</button>';
   if(d.id)h+='<div class="center" style="margin-top:8px"><button class="link" style="color:var(--danger-fg)" data-a="clear" data-id="'+d.id+'">Delete this medicine</button></div>';
@@ -2045,7 +2216,7 @@ function saveCourse(){
   if(old){
     if(old.start!==c.start||old.every!==c.every||old.everyU!==c.everyU||old.dur!==c.dur||old.durU!==c.durU)delete old.anchors;
     const amtCh=old.amount!==c.amount||old.unit!==c.unit;
-    Object.assign(old,{pid:c.pid,name:c.name,amount:c.amount,unit:c.unit,start:c.start,every:c.every,everyU:c.everyU,dur:c.dur,durU:c.durU,notes:c.notes});
+    Object.assign(old,{pid:c.pid,name:c.name,amount:c.amount,unit:c.unit,start:c.start,every:c.every,everyU:c.everyU,dur:c.dur,durU:c.durU,notes:c.notes,photo:c.photo,ask:c.ask});
     const keep={},ds=doses(old);Object.keys(old.log||{}).forEach(k=>{if(ds.indexOf(+k)>=0)keep[k]=old.log[k]});old.log=keep;
     /* stock: keep the count running unless the amounts or the pack were changed in the form */
     const ns=c.stock,same=draft.stQ0&&draft.stQ0===JSON.stringify([draft.stPk,draft.stN.map(String),(draft.stQ||[]).map(String)]);
@@ -2317,11 +2488,12 @@ document.addEventListener('click',ev=>{
 function doseSheet(id,t){
   const c=S.courses.find(x=>x.id===id);if(!c)return;
   const s=status(c,t),l=c.log&&c.log[t];
-  openModal('<h3>'+esc(c.name)+'</h3><div class="muted">'+esc(amountText(c.amount,c.unit))+who(c)+'</div><div style="margin:8px 0">'+esc(dLong(t))+' at <b>'+hm(new Date(t))+'</b> '+stTag(s)+'</div>'+
+  openModal((c.photo?'<div style="float:right;margin-left:10px">'+thumb(c,56)+'</div>':'')+'<h3>'+esc(c.name)+'</h3><div class="muted">'+esc(amountText(c.amount,c.unit))+who(c)+'</div><div style="margin:8px 0">'+esc(dLong(t))+' at <b>'+hm(new Date(t))+'</b> '+stTag(s)+'</div>'+
     (l&&l.at&&l.s==='taken'?'<div class="muted small">Marked taken at '+esc(dt(l.at))+'</div>':'')+
     (l&&l.s==='later'?'<div class="muted small">Put off — reminder at '+esc(dayWord(l.to)+' '+hm(new Date(l.to)))+'</div>':'')+
     '<div class="btns"><button class="btn ghost" data-a="mark" data-s="skipped" data-id="'+c.id+'" data-t="'+t+'">Skipped</button><button class="btn" data-a="mark" data-s="taken" data-id="'+c.id+'" data-t="'+t+'">✓ Taken</button></div>'+
     (canMove(s)?'<div class="btns"><button class="btn ghost" data-a="move" data-id="'+c.id+'" data-t="'+t+'">⏩ Reschedule this dose</button></div>':'')+
+    (s!=='taken'||whyOf(c,t)||(l&&l.pp)?whyHtml(c,t):'')+
     (l?'<div class="center" style="margin-top:8px"><button class="link" data-a="mark" data-s="" data-id="'+c.id+'" data-t="'+t+'">Remove the mark</button></div>':''));
 }
 /* ================= taken late: keep the schedule, or move the next doses ================= */
@@ -2337,7 +2509,7 @@ function takeDose(id,t,after){
   const c=S.courses.find(x=>x.id===id);if(!c)return;
   const ds=doses(c),k=ds.indexOf(t),now=Date.now();
   /* taken more than 10 minutes late OR early: offer to keep the schedule or move the next doses */
-  if(k<0||Math.abs(now-t)<10*60000||k>=ds.length-1){c.log=c.log||{};c.log[t]={s:'taken',at:now};save();after();toast('✓ '+c.name+' taken');return}
+  if(k<0||Math.abs(now-t)<10*60000||k>=ds.length-1){setLog(c,t,{s:'taken',at:now});save();after();toast('✓ '+c.name+' taken');askReading(c);return}
   let at=new Date();at.setSeconds(0,0);
   PK={kind:'take',id:id,t:t,at:at.getTime(),after:after};
   drawTake();
@@ -2369,10 +2541,10 @@ function takeChoice(k){
     return;
   }
   const c=S.courses.find(x=>x.id===P.id);if(!c)return;
-  if(k==='keep'){c.log=c.log||{};c.log[P.t]={s:'taken',at:P.at}}
+  if(k==='keep')setLog(c,P.t,{s:'taken',at:P.at});
   else if(k==='shift'){if(!shiftFrom(c,P.t,P.at))return;c.log[doses(c)[doses(c).indexOf(P.at)]]={s:'taken',at:P.at};c.log=Object.assign(c.log,{[P.at]:{s:'taken',at:P.at}})}
   save();const after=P.after;history.back();
-  setTimeout(()=>{after();toast(k==='shift'?'✓ Taken · next doses moved':'✓ '+c.name+' taken')},0);
+  setTimeout(()=>{after();toast(k==='shift'?'✓ Taken · next doses moved':'✓ '+c.name+' taken');askReading(c)},0);
 }
 
 /* ================= reschedule a missed dose: move it (and the doses after it), or just remind later ================= */
@@ -2383,7 +2555,7 @@ function moveFrom(c,t,at){
   const nw=doses(c),log={};
   Object.keys(c.log||{}).forEach(key=>{const i=old.indexOf(+key);if(i>=k&&nw[i]!=null)log[nw[i]]=c.log[key];else log[key]=c.log[key]});
   delete log[nw[k]];
-  c.log=log;return true;
+  c.log=log;c.moves=(c.moves||[]).concat([{from:t,to:at,on:Date.now()}]).slice(-200);return true;
 }
 function moveDose(id,t,after){
   const c=S.courses.find(x=>x.id===id);if(!c)return;
@@ -2420,7 +2592,7 @@ function moveChoice(k){
   const c=S.courses.find(x=>x.id===P.id);if(!c)return;
   let msg;
   if(k==='mvshift'){if(!moveFrom(c,P.t,P.at))return;const ds=doses(c);msg='Moved · course ends '+dt(ds[ds.length-1])}
-  else if(k==='mvlater'){c.log=c.log||{};c.log[P.t]={s:'later',to:P.at,at:Date.now()};msg='I\'ll remind you '+dayWord(P.at).toLowerCase()+' at '+hm(new Date(P.at))}
+  else if(k==='mvlater'){c.log=c.log||{};c.log[P.t]={s:'later',to:P.at,at:Date.now(),pp:1};msg='I\'ll remind you '+dayWord(P.at).toLowerCase()+' at '+hm(new Date(P.at))}
   else return;
   save();const after=P.after;history.back();
   setTimeout(()=>{after();toast(msg)},0);
@@ -2452,11 +2624,12 @@ function drawDoses(){
     if(d!==day){day=d;h+='<div class="dday">'+esc(dayWord(t))+'</div>'}
     h+='<div class="drow'+(on?' on':'')+(DP.open===t&&!selMode?' open':'')+'" data-t="'+t+'" data-st="'+s+'">'+
       (selMode?'<span class="dck">'+(on?CHECK:'')+'</span>':'')+
-      '<span class="tm">'+hm(new Date(t))+'</span><span class="what">'+esc(amountText(c.amount,c.unit))+'</span>'+stTag(s)+'</div>';
+      '<span class="tm">'+hm(new Date(t))+'</span><span class="what">'+esc(amountText(c.amount,c.unit))+(whyOf(c,t)?' · 📝':'')+'</span>'+stTag(s)+'</div>';
     if(DP.open===t&&!selMode){
       const l2=c.log&&c.log[t];
       h+='<div class="dact"><button class="btn" data-dp="taken" data-t="'+t+'">✓ Taken</button><button class="btn ghost" data-dp="skipped" data-t="'+t+'">Skipped</button>'+(canMove(s)?'<button class="btn ghost" data-dp="move" data-t="'+t+'">⏩ Move</button>':'')+(l2?'<button class="btn ghost" data-dp="unmark" data-t="'+t+'">Clear</button>':'')+'</div>'+
-        (l2&&l2.s==='later'?'<div class="muted small" style="padding:0 14px 8px">Reminder at '+esc(dayWord(l2.to)+' '+hm(new Date(l2.to)))+'</div>':'');
+        (l2&&l2.s==='later'?'<div class="muted small" style="padding:0 14px 8px">Reminder at '+esc(dayWord(l2.to)+' '+hm(new Date(l2.to)))+'</div>':'')+
+        (s!=='taken'||whyOf(c,t)?'<div style="padding:0 14px 10px">'+whyHtml(c,t)+'</div>':'');
     }
   });
   l.innerHTML=h;l.scrollTop=top;
@@ -2470,7 +2643,7 @@ function drawDoses(){
 function setMarks(ts,s){
   const c=S.courses.find(x=>x.id===DP.id);if(!c)return;
   c.log=c.log||{};const now=Date.now();
-  ts.forEach(t=>{if(s)c.log[t]={s:s,at:now};else delete c.log[t]});
+  ts.forEach(t=>{if(s)setLog(c,t,{s:s,at:now});else delete c.log[t]});
   save();
 }
 function bindLongPress(l){
@@ -2510,6 +2683,9 @@ function personSheet(id){
   const p=id?profile(id):{id:'',name:''};
   const icons=['👤','👨','👩','👦','👧','👴','👵','👶'];
   openModal('<h3>'+(id?'Edit person':'Add a person')+'</h3><label>Name<input id="p-name" value="'+esc(p.name)+'" placeholder="e.g. My wife" autocapitalize="words"></label>'+
+    '<label>Who follows this person (optional)<input id="p-wan" value="'+esc(p.waName||'')+'" placeholder="e.g. My son Ahmed"></label>'+
+    '<label>Their WhatsApp number<input id="p-wa" type="tel" inputmode="tel" value="'+esc(p.wa||'')+'" placeholder="e.g. +20 100 123 4567"></label>'+
+    '<div class="muted small" style="margin-top:4px">When a dose is missed, the alert gets a button to send them a WhatsApp message.</div>'+
     '<label>Icon</label><div class="chips" style="margin-top:6px">'+icons.map(x=>'<button class="chip'+((p.icon||'👤')===x?' on':'')+'" data-a="picon" data-id="'+x+'" style="font-size:20px;padding:6px 10px">'+x+'</button>').join('')+'</div>'+
     '<div class="btns"><button class="btn ghost" data-a="close">Cancel</button><button class="btn" data-a="psave" data-id="'+esc(id)+'">Save</button></div>'+
     (id&&S.profiles.length>1?'<div class="center" style="margin-top:8px"><button class="link" style="color:var(--danger-fg)" data-a="pdel" data-id="'+esc(id)+'">Delete this person and their medicines</button></div>':''));
@@ -2544,7 +2720,15 @@ function planItems(){
       if(done(c,t))return;
       const l=c.log&&c.log[t],w=l?l.to:t;
       if(w<=now||w>horizon)return;
-      out.push({t:w,id:'d-'+c.id+'-'+t+(l?'-l':''),k:remindKind(),sz:+s.snooze||10,title:'💊 Time for '+c.name+(nm?' · '+nm:''),text:'Take '+amountText(c.amount,c.unit)+(c.notes?' — '+c.notes:'')+'.',cid:c.id,dt:t});
+      const it={t:w,id:'d-'+c.id+'-'+t+(l?'-l':''),k:remindKind(),sz:+s.snooze||10,rp:+s.repeat||0,title:'💊 Time for '+c.name+(nm?' · '+nm:''),text:'Take '+amountText(c.amount,c.unit)+(c.notes?' — '+c.notes:'')+'.',cid:c.id,dt:t};
+      if(inQuiet(w)){if(s.quietMode==='delay')it.t=quietEnd(w);else{it.k='quiet';it.rp=0}}
+      out.push(it);
+      /* nobody answered: tell the person, with WhatsApp to whoever follows them */
+      if(s.missAfter!=='off'){
+        const p=profile(c.pid),me=!multi()||/^me$/i.test(p.name),who=me?'You':p.name;let mt=it.t+(+s.missAfter||30)*60000;if(inQuiet(mt))mt=quietEnd(mt);
+        out.push({t:mt,id:'m-'+c.id+'-'+t,k:'miss',cid:c.id,dt:t,title:'⚠ '+who+(me?' haven\'t':' hasn\'t')+' taken '+c.name,text:'The dose due at '+hm(new Date(w))+' wasn\'t answered.',
+          wa:p.wa||'',waname:p.waName||'',wamsg:'Reminder: '+(me?'I':p.name)+(me?' haven\'t':' hasn\'t')+' taken '+c.name+' ('+amountText(c.amount,c.unit)+') that was due at '+hm(new Date(w))+'.'});
+      }
     });
     const sk=i.state!=='finished'?stockInfo(c):null;
     if(sk&&sk.runOut){
@@ -2569,7 +2753,29 @@ function planItems(){
     }
   });
   out.sort((a,b)=>a.t-b.t);
-  return out.slice(0,400);
+  return out.slice(0,500);
+}
+/* quiet hours: "HH:MM" → minutes; the window can pass midnight */
+const hmMin=v=>{const p=String(v||'0:0').split(':').map(Number);return p[0]*60+(p[1]||0)};
+function inQuiet(ms){
+  const s=S.settings;if(!s.quietOn)return false;
+  const d=new Date(ms),m=d.getHours()*60+d.getMinutes(),a=hmMin(s.quietFrom),b=hmMin(s.quietTo);
+  return a===b?false:a<b?(m>=a&&m<b):(m>=a||m<b);
+}
+function quietEnd(ms){
+  const b=hmMin(S.settings.quietTo),d=new Date(ms);d.setHours(Math.floor(b/60),b%60,0,0);
+  if(d.getTime()<=ms)d.setDate(d.getDate()+1);
+  return d.getTime();
+}
+/* home-screen widget: the doses still to answer, from 3 hours ago to 3 days ahead */
+function widgetData(){
+  const now=Date.now(),out=[];
+  S.courses.forEach(c=>doses(c).forEach(t=>{
+    if(done(c,t))return;const l=c.log&&c.log[t],w=l?l.to:t;
+    if(w<now-3*HOUR||w>now+3*DAY)return;
+    out.push({cid:c.id,dt:t,w:w,name:c.name+(multi()?' · '+profile(c.pid).name:''),amt:amountText(c.amount,c.unit)});
+  }));
+  return {list:out.sort((a,b)=>a.w-b.w).slice(0,60)};
 }
 const remindKind=()=>S.settings.style==='alarm'?'alarm':S.settings.style==='simple'?'remind':'full';
 /* doses answered in the app in the last 3 days: their notification / full-screen alert goes away */
@@ -2587,6 +2793,7 @@ function syncNative(){
       const items=planItems();
       window.Android.setPlan(JSON.stringify(items));
       if(typeof window.Android.dismiss==='function')window.Android.dismiss(JSON.stringify(answered()));
+      if(typeof window.Android.setWidget==='function')window.Android.setWidget(JSON.stringify(widgetData()));
       if(stockToldDirty){stockToldDirty=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
       if(items.length&&!askedNotif&&typeof window.Android.notifStatus==='function'&&window.Android.notifStatus()!=='granted'){
         askedNotif=true;window.Android.askNotifications();
@@ -2650,7 +2857,7 @@ function mark(id,t,s){
   const c=S.courses.find(x=>x.id===id);if(!c)return;
   if(s==='taken'){takeDose(id,t,()=>{closeModal();render()});return}
   c.log=c.log||{};
-  if(s)c.log[t]={s:s,at:Date.now()};else delete c.log[t];
+  if(s)setLog(c,t,{s:s,at:Date.now()});else delete c.log[t];
   save();closeModal();render();
   if(s==='taken')toast('✓ '+c.name+' taken');
 }
@@ -2686,7 +2893,7 @@ document.addEventListener('click',async ev=>{
     case 'mark':mark(id,+t.dataset.t,t.dataset.s);break;
     case 'move':closeModal();setTimeout(()=>moveDose(id,+t.dataset.t,()=>render()),0);break;
     case 'clear':clearCourse(id);break;
-    case 'renew':{const c=S.courses.find(x=>x.id===id);if(!c)break;const n=nextSlot();draft=newDraft({pid:c.pid,name:c.name,amount:String(c.amount),unit:c.unit,every:String(c.every),everyU:c.everyU,dur:String(c.dur),durU:c.durU,notes:c.notes||'',date:ymd(n),time:hm(n)});Object.assign(draft,stDraftFrom(c),{stQ0:null});lk=null;go('edit');break}
+    case 'renew':{const c=S.courses.find(x=>x.id===id);if(!c)break;const n=nextSlot();draft=newDraft({pid:c.pid,name:c.name,amount:String(c.amount),unit:c.unit,every:String(c.every),everyU:c.everyU,dur:String(c.dur),durU:c.durU,notes:c.notes||'',date:ymd(n),time:hm(n),photo:c.photo||'',ask:c.ask||''});Object.assign(draft,stDraftFrom(c),{stQ0:null});lk=null;go('edit');break}
     case 'clearfinished':{
       const f=S.courses.filter(c=>inFilter(c)&&info(c).state==='finished');
       if(!await ask('Clear '+f.length+' finished course'+(f.length===1?'':'s')+'?','Clear'))break;
@@ -2713,14 +2920,28 @@ document.addEventListener('click',async ev=>{
     case 'psave':{
       const n=($('#p-name').value||'').trim();if(!n){toast('Enter a name');break}
       const ic=$('#sheet').dataset.icon;
-      if(id){const p=S.profiles.find(x=>x.id===id);if(p){p.name=n;p.icon=ic}}
-      else S.profiles.push({id:uid(),name:n,icon:ic});
+      const wa=($('#p-wa').value||'').replace(/[^0-9+]/g,'').replace(/^00/,'+').replace(/^0(1\d{9})$/,'+20$1'),wn=($('#p-wan').value||'').trim();
+      if(id){const p=S.profiles.find(x=>x.id===id);if(p){p.name=n;p.icon=ic;p.wa=wa;p.waName=wn}}
+      else S.profiles.push({id:uid(),name:n,icon:ic,wa:wa,waName:wn});
       save();closeModal();render();toast('Saved');break}
     case 'pdel':{
       const p=profile(id);
       if(!await ask('Delete '+p.name+'?','Delete','Their medicines and reminders are erased too.'))break;
       closeModal();S.profiles=S.profiles.filter(x=>x.id!==id);S.courses=S.courses.filter(c=>c.pid!==id);if(S.active===id)S.active='all';save();render();break}
     case 'testnotif':testNotification();break;
+    case 'qfrom':timePicker(S.settings.quietFrom||'23:00',v=>{S.settings.quietFrom=v;save();render()});break;
+    case 'qto':timePicker(S.settings.quietTo||'07:00',v=>{S.settings.quietTo=v;save();render()});break;
+    case 'vtadd':readingSheet({ty:t.dataset.ty||vtSel});break;
+    case 'vtty':readingSheet(Object.assign(readForm(),{ty:id}));break;
+    case 'vtwho':readingSheet(Object.assign(readForm(),{pid:id}));break;
+    case 'vtsave':saveReading();break;
+    case 'vtsel':vtSel=id;render();break;
+    case 'vtdel':{if(!await ask('Delete this reading?','Delete'))break;S.vitals=S.vitals.filter(x=>x.id!==id);save();closeModal();render();toast('Deleted');break}
+    case 'photo':{const c=S.courses.find(x=>x.id===id);if(c&&c.photo)openModal('<h3>'+esc(c.name)+'</h3><img src="'+c.photo+'" style="width:100%;border-radius:16px;margin-top:10px"><div class="btns"><button class="btn" data-a="close">Close</button></div>');break}
+    case 'addphoto':pickPhoto();break;
+    case 'delphoto':if(draft){draft.photo='';render()}break;
+    case 'report':reportSheet();break;
+    case 'rpmake':makeReport();break;
     case 'askfsi':window.Android.askFullScreen();break;
     case 'askoverlay':window.Android.askOverlay();break;
     case 'dellib':delete S.lib[id];save();render();break;
@@ -2751,7 +2972,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){closeMs();if($('#
 document.addEventListener('change',ev=>{
   const t=ev.target;
   if(t.dataset.df&&draft){draft[t.dataset.df]=t.checked;render();return}
-  if(t.dataset.flag){S.settings[t.dataset.flag]=t.checked;save();if(t.dataset.flag==='remindOn'&&t.checked)syncNative()}
+  if(t.dataset.flag){S.settings[t.dataset.flag]=t.checked;save();if(t.dataset.flag==='remindOn'&&t.checked)syncNative();if(t.dataset.flag==='quietOn')render()}
 });
 window.addEventListener('popstate',()=>{closeMs();if($('#pk')){closePicker();return}if($('#dp')){closeDoses();return}if($('#modal').classList.contains('show')){closeModal();return}if(view==='edit'||view==='settings'){goBack()}else if(view!=='home'){view='home';render()}});
 window.addEventListener('resize',closeMs);

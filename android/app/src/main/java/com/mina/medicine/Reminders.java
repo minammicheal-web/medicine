@@ -25,7 +25,11 @@ import org.json.JSONObject;
  * Item: {t, id, k, title, text, cid, dt, sz}.
  *   k  = "full"   full-screen dose alert, one short tone, stays until answered (default)
  *        "alarm"  full-screen and rings like an alarm until answered
+ *        "quiet"  quiet hours: a silent notification with the same buttons
+ *        "miss"   nobody answered a dose: tells the person (and offers WhatsApp to whoever follows them)
  *        "remind" a normal notification
+ *   rp = remind again every rp minutes while a dose is not answered (up to 3 times); rep = which repeat this is.
+ *   wa / wamsg = WhatsApp number and message for a "miss" item.
  *   cid/dt = the course and the planned time of the dose (only for doses).
  *   sz = snooze minutes.
  *
@@ -36,6 +40,8 @@ final class Reminders {
     static final String CH_REMIND = "doses";
     static final String CH_ALARM = "dose_alarms";
     static final String CH_FULL = "dose_full";
+    static final String CH_QUIET = "dose_quiet";
+    static final String CH_MISS = "dose_missed";
     private static final String PREFS = "reminders";
     private static final String KEY = "plan";
     private static final String EVENTS = "taken";
@@ -102,6 +108,11 @@ final class Reminders {
             }
             if (!drop) out.put(o);
         }
+        JSONArray old = arr(c, KEY);
+        for (int i = 0; i < old.length(); i++) {
+            JSONObject o = old.optJSONObject(i);
+            if (o != null && o.optInt("rep", 0) > 0 && isActive(c, o)) out.put(o);
+        }
         for (int j = 0; j < ev.length(); j++) {
             JSONObject e = ev.optJSONObject(j);
             if (e == null || !"later".equals(e.optString("s")) || e.optLong("to", 0) <= now) continue;
@@ -110,6 +121,39 @@ final class Reminders {
         }
         put(c, KEY, out);
         scheduleNext(c);
+        MedWidget.update(c);
+    }
+
+    static synchronized void setWidget(Context c, String json) {
+        prefs(c).edit().putString("widget", json).apply();
+        MedWidget.update(c);
+    }
+
+    static synchronized String widgetData(Context c) {
+        return prefs(c).getString("widget", "{}");
+    }
+
+    static synchronized JSONArray events(Context c) {
+        return arr(c, EVENTS);
+    }
+
+    /** True while a dose (or reminder) is showing and waiting for an answer. */
+    static boolean isActive(Context c, JSONObject item) {
+        JSONArray a = arr(c, ACTIVE);
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o != null && notifId(o) == notifId(item)) return true;
+        }
+        return false;
+    }
+
+    /** True when the dose was taken or put off from a notification and the page hasn't picked it up yet. */
+    private static boolean answered(Context c, JSONObject item) {
+        JSONArray ev = arr(c, EVENTS);
+        for (int j = 0; j < ev.length(); j++) {
+            if (same(ev.optJSONObject(j), item.optString("cid"), item.optLong("dt"))) return true;
+        }
+        return false;
     }
 
     /** Doses done in the app: take their notifications and full-screen alerts away. JSON [[cid, dt], …] */
@@ -129,6 +173,7 @@ final class Reminders {
             }
             put(c, ACTIVE, keep);
             if (keep.length() == 0) DoseAlertActivity.closeIfOpen();
+            MedWidget.update(c);
         } catch (Exception ignored) { }
     }
 
@@ -169,6 +214,7 @@ final class Reminders {
             put(c, KEY, keep);
             scheduleNext(c);
         } catch (Exception ignored) { }
+        MedWidget.update(c);
     }
 
     /** Shows the same reminder again at {@code to} (snooze, or "remind me later"). */
@@ -178,6 +224,8 @@ final class Reminders {
         try {
             JSONObject o = new JSONObject(item.toString());
             o.put("t", to);
+            o.remove("rep");
+            if ("miss".equals(o.optString("k"))) o.put("k", "full");
             String base = isDose(o) ? "d-" + o.optString("cid") + "-" + o.optLong("dt") : o.optString("id");
             o.put("id", base + "-l");
             JSONArray a = arr(c, KEY), keep = new JSONArray();
@@ -196,6 +244,7 @@ final class Reminders {
             }
             scheduleNext(c);
         } catch (Exception ignored) { }
+        MedWidget.update(c);
     }
 
     static int snoozeMin(JSONObject item) {
@@ -284,7 +333,8 @@ final class Reminders {
             long t = o.optLong("t", 0);
             if (t > 0 && t < best) {
                 best = t;
-                loud = !"remind".equals(o.optString("k"));
+                String k = o.optString("k");
+                loud = "full".equals(k) || "alarm".equals(k);
             }
         }
         if (best == Long.MAX_VALUE) return;
@@ -306,23 +356,37 @@ final class Reminders {
     static synchronized void fire(Context c) {
         long now = System.currentTimeMillis();
         JSONArray a = arr(c, KEY);
-        JSONArray keep = new JSONArray();
+        JSONArray keep = new JSONArray(), again = new JSONArray();
         boolean full = false;
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.optJSONObject(i);
             if (o == null) continue;
             long t = o.optLong("t", 0);
             if (t <= now + 30000) {
-                if (now - t <= 2 * 3600000L) { // skip very old ones after the phone was off
-                    show(c, o);
-                    if (!"remind".equals(o.optString("k"))) full = true;
+                if (now - t > 2 * 3600000L) continue; // skip very old ones after the phone was off
+                String k = o.optString("k");
+                int rep = o.optInt("rep", 0);
+                if (rep > 0 && !isActive(c, o)) continue;              // answered meanwhile
+                if ("miss".equals(k) && (answered(c, o) || laterPlanned(a, o))) continue;
+                show(c, o);
+                if ("full".equals(k) || "alarm".equals(k)) full = true;
+                // remind again while it is not answered
+                int rp = o.optInt("rp", 0);
+                if (isDose(o) && rp > 0 && rep < 3 && ("full".equals(k) || "alarm".equals(k))) {
+                    try {
+                        JSONObject r = new JSONObject(o.toString());
+                        r.put("t", now + rp * 60000L).put("rep", rep + 1).put("id", "d-" + o.optString("cid") + "-" + o.optLong("dt") + "-r");
+                        again.put(r);
+                    } catch (Exception ignored) { }
                 }
             } else {
                 keep.put(o);
             }
         }
+        for (int i = 0; i < again.length(); i++) keep.put(again.opt(i));
         put(c, KEY, keep);
         scheduleNext(c);
+        MedWidget.update(c);
         // With "Display over other apps" allowed, the alert covers the screen even while the phone is in use.
         if (full && Build.VERSION.SDK_INT >= 23 && Settings.canDrawOverlays(c)) {
             try {
@@ -331,6 +395,16 @@ final class Reminders {
                 c.startActivity(i);
             } catch (Exception ignored) { }
         }
+    }
+
+    /** A dose put off to later still has its reminder in the plan: don't call it missed yet. */
+    private static boolean laterPlanned(JSONArray plan, JSONObject miss) {
+        for (int i = 0; i < plan.length(); i++) {
+            JSONObject o = plan.optJSONObject(i);
+            if (o != null && o != miss && !"miss".equals(o.optString("k")) && same(o, miss.optString("cid"), miss.optLong("dt"))
+                    && o.optLong("t", 0) > System.currentTimeMillis() + 30000) return true;
+        }
+        return false;
     }
 
     // ---------------------------------------------------------------- notifications
@@ -357,6 +431,17 @@ final class Reminders {
         f.setBypassDnd(false);
         nm.createNotificationChannel(f);
 
+        NotificationChannel q = new NotificationChannel(CH_QUIET, "Dose reminders in quiet hours", NotificationManager.IMPORTANCE_LOW);
+        q.setDescription("Silent reminders during your quiet hours");
+        q.setSound(null, null);
+        q.enableVibration(false);
+        nm.createNotificationChannel(q);
+
+        NotificationChannel ms = new NotificationChannel(CH_MISS, "Missed doses", NotificationManager.IMPORTANCE_HIGH);
+        ms.setDescription("When a dose wasn't answered");
+        ms.enableVibration(true);
+        nm.createNotificationChannel(ms);
+
         Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
         if (sound == null) sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
         NotificationChannel al = new NotificationChannel(CH_ALARM, "Dose alarms (loud)", NotificationManager.IMPORTANCE_HIGH);
@@ -378,11 +463,11 @@ final class Reminders {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
             String k = o.optString("k", "remind");
-            boolean full = "full".equals(k), alarm = "alarm".equals(k), dose = isDose(o);
+            boolean full = "full".equals(k), alarm = "alarm".equals(k), quiet = "quiet".equals(k), miss = "miss".equals(k), dose = isDose(o);
             String title = o.optString("title", "Medicine");
             String text = o.optString("text", "");
             Notification.Builder b;
-            if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(c, full ? CH_FULL : alarm ? CH_ALARM : CH_REMIND);
+            if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(c, full ? CH_FULL : alarm ? CH_ALARM : quiet ? CH_QUIET : miss ? CH_MISS : CH_REMIND);
             else b = new Notification.Builder(c);
             b.setSmallIcon(R.drawable.ic_stat_pill)
                     .setColor(0xFF0D3B8C)
@@ -392,12 +477,35 @@ final class Reminders {
                     .setWhen(System.currentTimeMillis())
                     .setShowWhen(true);
             Icon ic = Icon.createWithResource(c, R.drawable.ic_stat_pill);
+            if (miss) {
+                b.addAction(new Notification.Action.Builder(ic, "✓ Taken", action(c, "taken", o)).build());
+                b.addAction(new Notification.Action.Builder(ic, "Later…", openAlert(c, o, "later")).build());
+                String wa = o.optString("wa").replaceAll("[^0-9]", "");
+                if (!wa.isEmpty()) {
+                    Intent w = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + wa + "?text=" + Uri.encode(o.optString("wamsg"))));
+                    w.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    PendingIntent wp = PendingIntent.getActivity(c, ("wa" + notifId(o)).hashCode(), w, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                    b.addAction(new Notification.Action.Builder(ic, o.optString("waname", "WhatsApp").isEmpty() ? "WhatsApp" : "WhatsApp " + o.optString("waname"), wp).build());
+                }
+                b.setCategory(Notification.CATEGORY_REMINDER).setContentIntent(openApp(c)).setAutoCancel(true).setColor(0xFFDC2626);
+                if (Build.VERSION.SDK_INT < 26) { b.setPriority(Notification.PRIORITY_HIGH); b.setDefaults(Notification.DEFAULT_ALL); }
+                nm.notify(notifId(o), b.build());
+                return;
+            }
             if (dose) {
                 b.addAction(new Notification.Action.Builder(ic, "Snooze " + snoozeMin(o) + " min", action(c, "snooze", o)).build());
                 b.addAction(new Notification.Action.Builder(ic, "✓ Taken", action(c, "taken", o)).build());
                 b.addAction(new Notification.Action.Builder(ic, "Later…", openAlert(c, o, "later")).build());
             }
-            if (full || alarm) {
+            if (quiet) {
+                addActive(c, o);
+                b.setCategory(Notification.CATEGORY_REMINDER)
+                        .setContentIntent(openAlert(c, o, "show"))
+                        .setOngoing(true)
+                        .setAutoCancel(false);
+                if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_LOW);
+            } else if (full || alarm) {
+                if (o.optInt("rep", 0) > 0) nm.cancel(notifId(o)); // a repeat sounds again
                 addActive(c, o);
                 b.setCategory(Notification.CATEGORY_ALARM)
                         .setFullScreenIntent(openAlert(c, o, "show"), true)
@@ -426,7 +534,7 @@ final class Reminders {
             }
             Notification n = b.build();
             if (alarm) n.flags |= Notification.FLAG_INSISTENT; // keep ringing until answered
-            if (full || alarm) n.flags |= Notification.FLAG_NO_CLEAR;
+            if (full || alarm || quiet) n.flags |= Notification.FLAG_NO_CLEAR;
             nm.notify(notifId(o), n);
         } catch (Exception ignored) {
             // notifications may be switched off by the user

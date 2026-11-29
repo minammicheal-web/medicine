@@ -30,6 +30,8 @@ public class MainActivity extends Activity {
     private static final int PICK = 1;
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
+    private Uri cameraUri;
+    private WebView printWeb;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -61,11 +63,33 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = cb;
+                cameraUri = null;
+                boolean image = false;
+                try {
+                    for (String a : p.getAcceptTypes()) if (a != null && a.startsWith("image")) image = true;
+                } catch (Exception ignored) { }
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
+                i.setType(image ? "image/*" : "*/*");
+                Intent chooser = Intent.createChooser(i, image ? "Add a photo" : "Choose file");
+                // photos: offer the camera too (the picture is saved in Pictures/Medicine)
+                if (image && Build.VERSION.SDK_INT >= 29) {
+                    try {
+                        ContentValues cv = new ContentValues();
+                        cv.put(MediaStore.Images.Media.DISPLAY_NAME, "medicine-" + System.currentTimeMillis() + ".jpg");
+                        cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                        cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Medicine");
+                        cameraUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+                        Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                        cam.putExtra(MediaStore.EXTRA_OUTPUT, cameraUri);
+                        cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                        if (cameraUri != null) chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+                    } catch (Exception e) {
+                        cameraUri = null;
+                    }
+                }
                 try {
-                    startActivityForResult(Intent.createChooser(i, "Choose file"), PICK);
+                    startActivityForResult(chooser, PICK);
                 } catch (Exception e) {
                     fileCallback = null;
                     return false;
@@ -89,7 +113,15 @@ public class MainActivity extends Activity {
         super.onActivityResult(req, res, data);
         if (req != PICK || fileCallback == null) return;
         Uri[] out = null;
-        if (res == RESULT_OK && data != null && data.getData() != null) out = new Uri[]{ data.getData() };
+        if (res == RESULT_OK && data != null && data.getData() != null && !data.getData().equals(cameraUri)) {
+            out = new Uri[]{ data.getData() };
+            if (cameraUri != null) try { getContentResolver().delete(cameraUri, null, null); } catch (Exception ignored) { }
+        }
+        else if (res == RESULT_OK && cameraUri != null) out = new Uri[]{ cameraUri };
+        else if (cameraUri != null) {
+            try { getContentResolver().delete(cameraUri, null, null); } catch (Exception ignored) { }
+        }
+        cameraUri = null;
         fileCallback.onReceiveValue(out);
         fileCallback = null;
     }
@@ -208,6 +240,34 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void dismiss(String json) {
             try { Reminders.dismiss(MainActivity.this, json); } catch (Exception ignored) { }
+        }
+
+        /** Home-screen widget data: {list:[{cid, dt, w, name, amt}]} */
+        @JavascriptInterface
+        public void setWidget(String json) {
+            try { Reminders.setWidget(MainActivity.this, json); } catch (Exception ignored) { }
+        }
+
+        /** Opens the phone's print screen for a page of HTML, where "Save as PDF" makes the file. */
+        @JavascriptInterface
+        public void printHtml(final String html, final String title) {
+            runOnUiThread(() -> {
+                try {
+                    final WebView w = new WebView(MainActivity.this);
+                    printWeb = w; // keep it alive until printing starts
+                    w.setWebViewClient(new WebViewClient() {
+                        @Override
+                        public void onPageFinished(WebView v, String url) {
+                            android.print.PrintManager pm = (android.print.PrintManager) getSystemService(PRINT_SERVICE);
+                            if (pm == null) return;
+                            android.print.PrintAttributes a = new android.print.PrintAttributes.Builder()
+                                    .setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4).build();
+                            pm.print(title, v.createPrintDocumentAdapter(title), a);
+                        }
+                    });
+                    w.loadDataWithBaseURL("file:///android_asset/", html, "text/html", "utf-8", null);
+                } catch (Exception ignored) { }
+            });
         }
 
         /** "ok" when full-screen alerts are allowed (Android 14 lets people switch them off). */
