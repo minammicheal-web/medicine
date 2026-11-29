@@ -8,28 +8,38 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.drawable.Icon;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Keeps the list of upcoming dose reminders sent by the page, and always keeps exactly one
- * system alarm set for the earliest of them. When it fires, the notification is shown and the
- * next one is scheduled.
+ * Keeps the list of upcoming reminders sent by the page, and always keeps exactly one system alarm
+ * set for the earliest of them. When it fires, the reminder is shown and the next one is scheduled.
  *
- * Item: {t, id, k ("remind"|"alarm"), title, text, cid, dt}. cid/dt are set for dose reminders,
- * which get "Taken" and "Snooze" buttons.
+ * Item: {t, id, k, title, text, cid, dt, sz}.
+ *   k  = "full"   full-screen dose alert, one short tone, stays until answered (default)
+ *        "alarm"  full-screen and rings like an alarm until answered
+ *        "remind" a normal notification
+ *   cid/dt = the course and the planned time of the dose (only for doses).
+ *   sz = snooze minutes.
+ *
+ * What the person does from a notification or the full-screen alert is kept in "events" until the
+ * page picks it up: {cid, dt, s:"taken"|"later", at, to, item}.
  */
 final class Reminders {
     static final String CH_REMIND = "doses";
     static final String CH_ALARM = "dose_alarms";
+    static final String CH_FULL = "dose_full";
     private static final String PREFS = "reminders";
     private static final String KEY = "plan";
-    private static final String TAKEN = "taken";
+    private static final String EVENTS = "taken";
+    private static final String ACTIVE = "active";
 
     private Reminders() { }
 
@@ -37,73 +47,225 @@ final class Reminders {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    private static JSONArray load(Context c) {
+    private static JSONArray arr(Context c, String key) {
         try {
-            return new JSONArray(prefs(c).getString(KEY, "[]"));
+            return new JSONArray(prefs(c).getString(key, "[]"));
         } catch (Exception e) {
             return new JSONArray();
         }
     }
 
+    private static void put(Context c, String key, JSONArray a) {
+        prefs(c).edit().putString(key, a.toString()).apply();
+    }
+
+    static boolean isDose(JSONObject o) {
+        return o != null && !o.optString("cid").isEmpty() && o.optLong("dt", 0) > 0;
+    }
+
+    private static boolean same(JSONObject a, String cid, long dt) {
+        return a != null && cid.equals(a.optString("cid")) && a.optLong("dt", 0) == dt;
+    }
+
+    /** One notification per dose, so a snoozed or postponed dose replaces its old notification. */
+    static int notifId(JSONObject o) {
+        if (isDose(o)) return ("dose|" + o.optString("cid") + "|" + o.optLong("dt")).hashCode();
+        return o.optString("id", "x").hashCode();
+    }
+
+    static int notifId(String cid, long dt) {
+        return ("dose|" + cid + "|" + dt).hashCode();
+    }
+
+    // ---------------------------------------------------------------- plan from the page
+
     static synchronized void setPlan(Context c, String json) {
+        JSONArray plan;
         try {
-            new JSONArray(json); // validate
+            plan = new JSONArray(json);
         } catch (Exception e) {
             return;
         }
-        prefs(c).edit().putString(KEY, json).apply();
+        // The page may not have picked up what was done from a notification yet:
+        // drop doses already taken, and keep reminders for doses put off until later.
+        JSONArray ev = arr(c, EVENTS);
+        long now = System.currentTimeMillis();
+        JSONArray out = new JSONArray();
+        for (int i = 0; i < plan.length(); i++) {
+            JSONObject o = plan.optJSONObject(i);
+            if (o == null) continue;
+            boolean drop = false;
+            if (isDose(o)) {
+                for (int j = 0; j < ev.length(); j++) {
+                    if (same(ev.optJSONObject(j), o.optString("cid"), o.optLong("dt"))) { drop = true; break; }
+                }
+            }
+            if (!drop) out.put(o);
+        }
+        for (int j = 0; j < ev.length(); j++) {
+            JSONObject e = ev.optJSONObject(j);
+            if (e == null || !"later".equals(e.optString("s")) || e.optLong("to", 0) <= now) continue;
+            JSONObject it = e.optJSONObject("item");
+            if (it != null) out.put(it);
+        }
+        put(c, KEY, out);
         scheduleNext(c);
     }
 
-    /** Remembers a dose marked as taken from a notification, until the page picks it up. */
-    static synchronized void markTaken(Context c, String cid, long dt) {
-        if (cid == null || dt <= 0) return;
+    /** Doses done in the app: take their notifications and full-screen alerts away. JSON [[cid, dt], …] */
+    static synchronized void dismiss(Context c, String json) {
         try {
-            JSONArray a = new JSONArray(prefs(c).getString(TAKEN, "[]"));
-            a.put(new JSONObject().put("cid", cid).put("dt", dt).put("at", System.currentTimeMillis()));
-            prefs(c).edit().putString(TAKEN, a.toString()).apply();
+            JSONArray a = new JSONArray(json);
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            JSONArray act = arr(c, ACTIVE), keep = new JSONArray();
+            for (int i = 0; i < act.length(); i++) {
+                JSONObject o = act.optJSONObject(i);
+                boolean gone = false;
+                for (int j = 0; j < a.length(); j++) {
+                    JSONArray p = a.optJSONArray(j);
+                    if (p != null && same(o, p.optString(0), p.optLong(1))) { gone = true; break; }
+                }
+                if (gone) { if (nm != null) nm.cancel(notifId(o)); } else keep.put(o);
+            }
+            put(c, ACTIVE, keep);
+            if (keep.length() == 0) DoseAlertActivity.closeIfOpen();
         } catch (Exception ignored) { }
     }
 
-    /** Hands over (and forgets) the doses marked as taken from notifications. */
+    /** Hands over (and forgets) what was done from notifications: [{cid, dt, s, at, to}]. */
     static synchronized String pullTaken(Context c) {
-        String s = prefs(c).getString(TAKEN, "[]");
-        prefs(c).edit().putString(TAKEN, "[]").apply();
+        String s = prefs(c).getString(EVENTS, "[]");
+        put(c, EVENTS, new JSONArray());
         return s;
     }
 
-    /** Shows the same reminder again in 10 minutes. */
-    static synchronized void snooze(Context c, String json) {
+    // ---------------------------------------------------------------- answers
+
+    private static void addEvent(Context c, JSONObject e) {
+        JSONArray a = arr(c, EVENTS), keep = new JSONArray();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (!same(o, e.optString("cid"), e.optLong("dt"))) keep.put(o);
+        }
+        keep.put(e);
+        put(c, EVENTS, keep);
+    }
+
+    /** Marks a dose as taken (from the notification or the full-screen alert). */
+    static synchronized void taken(Context c, JSONObject item) {
+        if (item == null) return;
+        String cid = item.optString("cid");
+        long dt = item.optLong("dt", 0);
+        clear(c, item);
+        if (cid.isEmpty() || dt <= 0) return;
         try {
-            JSONObject o = new JSONObject(json);
-            o.put("t", System.currentTimeMillis() + 10 * 60000L);
-            o.put("id", o.optString("id") + "-z");
-            JSONArray a = load(c);
-            a.put(o);
-            prefs(c).edit().putString(KEY, a.toString()).apply();
+            addEvent(c, new JSONObject().put("cid", cid).put("dt", dt).put("s", "taken").put("at", System.currentTimeMillis()));
+            // forget a pending "later" reminder for the same dose
+            JSONArray a = arr(c, KEY), keep = new JSONArray();
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.optJSONObject(i);
+                if (!same(o, cid, dt)) keep.put(o);
+            }
+            put(c, KEY, keep);
             scheduleNext(c);
         } catch (Exception ignored) { }
     }
+
+    /** Shows the same reminder again at {@code to} (snooze, or "remind me later"). */
+    static synchronized void later(Context c, JSONObject item, long to) {
+        if (item == null) return;
+        clear(c, item);
+        try {
+            JSONObject o = new JSONObject(item.toString());
+            o.put("t", to);
+            String base = isDose(o) ? "d-" + o.optString("cid") + "-" + o.optLong("dt") : o.optString("id");
+            o.put("id", base + "-l");
+            JSONArray a = arr(c, KEY), keep = new JSONArray();
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject x = a.optJSONObject(i);
+                if (x == null) continue;
+                if (o.optString("id").equals(x.optString("id"))) continue;
+                if (isDose(o) && same(x, o.optString("cid"), o.optLong("dt"))) continue;
+                keep.put(x);
+            }
+            keep.put(o);
+            put(c, KEY, keep);
+            if (isDose(o)) {
+                addEvent(c, new JSONObject().put("cid", o.optString("cid")).put("dt", o.optLong("dt"))
+                        .put("s", "later").put("to", to).put("at", System.currentTimeMillis()).put("item", o));
+            }
+            scheduleNext(c);
+        } catch (Exception ignored) { }
+    }
+
+    static int snoozeMin(JSONObject item) {
+        int m = item == null ? 10 : item.optInt("sz", 10);
+        return m > 0 ? m : 10;
+    }
+
+    /** Takes a reminder off the screen: its notification and its place in the full-screen alert. */
+    static synchronized void clear(Context c, JSONObject item) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.cancel(notifId(item));
+        JSONArray a = arr(c, ACTIVE), keep = new JSONArray();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null) continue;
+            boolean match = isDose(item) ? same(o, item.optString("cid"), item.optLong("dt"))
+                    : item.optString("id").equals(o.optString("id"));
+            if (!match) keep.put(o);
+        }
+        put(c, ACTIVE, keep);
+    }
+
+    /** Reminders that are showing and still waiting for an answer, oldest first. */
+    static synchronized JSONArray active(Context c) {
+        return arr(c, ACTIVE);
+    }
+
+    private static void addActive(Context c, JSONObject item) {
+        JSONArray a = arr(c, ACTIVE), keep = new JSONArray();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null) continue;
+            boolean match = isDose(item) ? same(o, item.optString("cid"), item.optLong("dt"))
+                    : item.optString("id").equals(o.optString("id"));
+            if (!match) keep.put(o);
+        }
+        keep.put(item);
+        // never keep more than 30 waiting
+        JSONArray cut = new JSONArray();
+        for (int i = Math.max(0, keep.length() - 30); i < keep.length(); i++) cut.put(keep.opt(i));
+        put(c, ACTIVE, cut);
+    }
+
+    // ---------------------------------------------------------------- scheduling
 
     private static PendingIntent alarmIntent(Context c) {
         Intent i = new Intent(c, AlarmReceiver.class);
         return PendingIntent.getBroadcast(c, 4242, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private static PendingIntent openApp(Context c) {
+    static PendingIntent openApp(Context c) {
         Intent i = new Intent(c, MainActivity.class);
         i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         return PendingIntent.getActivity(c, 4243, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    private static PendingIntent openAlert(Context c, JSONObject o, String mode) {
+        Intent i = new Intent(c, DoseAlertActivity.class);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
+        i.putExtra("mode", mode);
+        i.putExtra("item", o.toString());
+        int code = (mode + notifId(o)).hashCode();
+        return PendingIntent.getActivity(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
     private static PendingIntent action(Context c, String act, JSONObject o) {
         Intent i = new Intent(c, ActionReceiver.class);
         i.putExtra("act", act);
-        i.putExtra("id", o.optString("id"));
-        i.putExtra("cid", o.optString("cid"));
-        i.putExtra("dt", o.optLong("dt", 0));
         i.putExtra("item", o.toString());
-        int code = (act + o.optString("id")).hashCode();
+        int code = (act + notifId(o)).hashCode();
         return PendingIntent.getBroadcast(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
@@ -114,21 +276,21 @@ final class Reminders {
         am.cancel(pi);
         long now = System.currentTimeMillis();
         long best = Long.MAX_VALUE;
-        boolean alarm = false;
-        JSONArray a = load(c);
+        boolean loud = false;
+        JSONArray a = arr(c, KEY);
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.optJSONObject(i);
             if (o == null) continue;
             long t = o.optLong("t", 0);
             if (t > 0 && t < best) {
                 best = t;
-                alarm = "alarm".equals(o.optString("k"));
+                loud = !"remind".equals(o.optString("k"));
             }
         }
         if (best == Long.MAX_VALUE) return;
         if (best < now + 1000) best = now + 1000;
         try {
-            if (alarm) {
+            if (loud) {
                 am.setAlarmClock(new AlarmManager.AlarmClockInfo(best, openApp(c)), pi);
             } else if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, best, pi);
@@ -143,41 +305,66 @@ final class Reminders {
     /** Shows everything that is due, drops it from the plan, and schedules the next one. */
     static synchronized void fire(Context c) {
         long now = System.currentTimeMillis();
-        JSONArray a = load(c);
+        JSONArray a = arr(c, KEY);
         JSONArray keep = new JSONArray();
+        boolean full = false;
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.optJSONObject(i);
             if (o == null) continue;
             long t = o.optLong("t", 0);
             if (t <= now + 30000) {
-                boolean alarm = "alarm".equals(o.optString("k"));
-                if (now - t <= 2 * 3600000L) show(c, o, alarm); // skip very old ones after the phone was off
+                if (now - t <= 2 * 3600000L) { // skip very old ones after the phone was off
+                    show(c, o);
+                    if (!"remind".equals(o.optString("k"))) full = true;
+                }
             } else {
                 keep.put(o);
             }
         }
-        prefs(c).edit().putString(KEY, keep.toString()).apply();
+        put(c, KEY, keep);
         scheduleNext(c);
+        // With "Display over other apps" allowed, the alert covers the screen even while the phone is in use.
+        if (full && Build.VERSION.SDK_INT >= 23 && Settings.canDrawOverlays(c)) {
+            try {
+                Intent i = new Intent(c, DoseAlertActivity.class);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
+                c.startActivity(i);
+            } catch (Exception ignored) { }
+        }
     }
+
+    // ---------------------------------------------------------------- notifications
 
     private static void ensureChannels(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
-        NotificationChannel r = new NotificationChannel(CH_REMIND, "Dose reminders", NotificationManager.IMPORTANCE_HIGH);
-        r.setDescription("A reminder for every dose and at the end of each course");
+        NotificationChannel r = new NotificationChannel(CH_REMIND, "Other reminders", NotificationManager.IMPORTANCE_HIGH);
+        r.setDescription("Running low on stock and end of a course");
         r.enableVibration(true);
         nm.createNotificationChannel(r);
+
+        NotificationChannel f = new NotificationChannel(CH_FULL, "Dose alerts (full screen)", NotificationManager.IMPORTANCE_HIGH);
+        f.setDescription("Fills the screen with one short tone and stays until you answer");
+        Uri tone = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        f.setSound(tone, new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build());
+        f.enableVibration(true);
+        f.setVibrationPattern(new long[]{0, 350, 200, 350});
+        f.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        f.setBypassDnd(false);
+        nm.createNotificationChannel(f);
 
         Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
         if (sound == null) sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
         NotificationChannel al = new NotificationChannel(CH_ALARM, "Dose alarms (loud)", NotificationManager.IMPORTANCE_HIGH);
         al.setDescription("Rings like an alarm until you answer it");
-        AudioAttributes attrs = new AudioAttributes.Builder()
+        al.setSound(sound, new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build();
-        al.setSound(sound, attrs);
+                .build());
         al.enableVibration(true);
         al.setVibrationPattern(new long[]{0, 600, 400, 600, 400, 600});
         al.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
@@ -185,40 +372,53 @@ final class Reminders {
     }
 
     @SuppressWarnings("deprecation")
-    private static void show(Context c, JSONObject o, boolean alarm) {
+    private static void show(Context c, JSONObject o) {
         try {
             ensureChannels(c);
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
+            String k = o.optString("k", "remind");
+            boolean full = "full".equals(k), alarm = "alarm".equals(k), dose = isDose(o);
             String title = o.optString("title", "Medicine");
             String text = o.optString("text", "");
             Notification.Builder b;
-            if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(c, alarm ? CH_ALARM : CH_REMIND);
+            if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(c, full ? CH_FULL : alarm ? CH_ALARM : CH_REMIND);
             else b = new Notification.Builder(c);
             b.setSmallIcon(R.drawable.ic_stat_pill)
                     .setColor(0xFF0D3B8C)
                     .setContentTitle(title)
                     .setContentText(text)
                     .setStyle(new Notification.BigTextStyle().bigText(text))
-                    .setContentIntent(openApp(c))
-                    .setAutoCancel(true)
-                    .setWhen(System.currentTimeMillis());
-            if (!o.optString("cid").isEmpty() && o.optLong("dt", 0) > 0) {
-                b.addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(c, R.drawable.ic_stat_pill), "✓ Taken", action(c, "taken", o)).build());
-                b.addAction(new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(c, R.drawable.ic_stat_pill), "Snooze 10 min", action(c, "snooze", o)).build());
+                    .setWhen(System.currentTimeMillis())
+                    .setShowWhen(true);
+            Icon ic = Icon.createWithResource(c, R.drawable.ic_stat_pill);
+            if (dose) {
+                b.addAction(new Notification.Action.Builder(ic, "Snooze " + snoozeMin(o) + " min", action(c, "snooze", o)).build());
+                b.addAction(new Notification.Action.Builder(ic, "✓ Taken", action(c, "taken", o)).build());
+                b.addAction(new Notification.Action.Builder(ic, "Later…", openAlert(c, o, "later")).build());
             }
-            if (alarm) {
-                b.setCategory(Notification.CATEGORY_ALARM);
-                b.setFullScreenIntent(openApp(c), true);
-                if (Build.VERSION.SDK_INT >= 26) {
-                    b.setTimeoutAfter(3 * 60 * 1000L);
-                } else {
+            if (full || alarm) {
+                addActive(c, o);
+                b.setCategory(Notification.CATEGORY_ALARM)
+                        .setFullScreenIntent(openAlert(c, o, "show"), true)
+                        .setContentIntent(openAlert(c, o, "show"))
+                        .setOngoing(true)       // stays until answered
+                        .setAutoCancel(false)
+                        .setOnlyAlertOnce(true)
+                        .setVisibility(Notification.VISIBILITY_PUBLIC);
+                if (!dose) b.addAction(new Notification.Action.Builder(ic, "OK", action(c, "ok", o)).build());
+                if (Build.VERSION.SDK_INT < 26) {
                     b.setPriority(Notification.PRIORITY_MAX);
-                    b.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), AudioManager.STREAM_ALARM);
-                    b.setVibrate(new long[]{0, 600, 400, 600, 400, 600});
+                    if (alarm) {
+                        b.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), AudioManager.STREAM_ALARM);
+                        b.setVibrate(new long[]{0, 600, 400, 600, 400, 600});
+                    } else {
+                        b.setDefaults(Notification.DEFAULT_SOUND);
+                        b.setVibrate(new long[]{0, 350, 200, 350});
+                    }
                 }
             } else {
-                b.setCategory(Notification.CATEGORY_REMINDER);
+                b.setCategory(Notification.CATEGORY_REMINDER).setContentIntent(openApp(c)).setAutoCancel(true);
                 if (Build.VERSION.SDK_INT < 26) {
                     b.setPriority(Notification.PRIORITY_HIGH);
                     b.setDefaults(Notification.DEFAULT_ALL);
@@ -226,9 +426,17 @@ final class Reminders {
             }
             Notification n = b.build();
             if (alarm) n.flags |= Notification.FLAG_INSISTENT; // keep ringing until answered
-            nm.notify(o.optString("id", title).hashCode(), n);
+            if (full || alarm) n.flags |= Notification.FLAG_NO_CLEAR;
+            nm.notify(notifId(o), n);
         } catch (Exception ignored) {
             // notifications may be switched off by the user
         }
+    }
+
+    /** True when the phone lets this app show full-screen alerts (Android 14 can switch it off). */
+    static boolean canFullScreen(Context c) {
+        if (Build.VERSION.SDK_INT < 34) return true;
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        return nm == null || nm.canUseFullScreenIntent();
     }
 }

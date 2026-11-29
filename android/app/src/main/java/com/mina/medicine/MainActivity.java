@@ -119,6 +119,12 @@ public class MainActivity extends Activity {
         if (web != null) web.evaluateJavascript("window.onDeviceTheme&&window.onDeviceTheme()", null);
     }
 
+    private void openAppSettings() {
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        } catch (Exception ignored) { }
+    }
+
     /** Functions the page can call as Android.xxx(). */
     private class Bridge {
         /** Paints the navigation bar like the bottom of the page (a bottom sheet, the page, a dim popup). */
@@ -192,10 +198,53 @@ public class MainActivity extends Activity {
             try { Reminders.setPlan(MainActivity.this, json); } catch (Exception ignored) { }
         }
 
-        /** Doses marked "Taken" from a notification since the last call: JSON array of {cid, dt, at}. */
+        /** What was done from a notification since the last call: JSON array of {cid, dt, s:"taken"|"later", at, to}. */
         @JavascriptInterface
         public String pullTaken() {
             try { return Reminders.pullTaken(MainActivity.this); } catch (Exception e) { return "[]"; }
+        }
+
+        /** Doses answered in the app: removes their notifications and full-screen alerts. JSON [[cid, dt], …] */
+        @JavascriptInterface
+        public void dismiss(String json) {
+            try { Reminders.dismiss(MainActivity.this, json); } catch (Exception ignored) { }
+        }
+
+        /** "ok" when full-screen alerts are allowed (Android 14 lets people switch them off). */
+        @JavascriptInterface
+        public String fullScreenStatus() {
+            return Reminders.canFullScreen(MainActivity.this) ? "ok" : "off";
+        }
+
+        @JavascriptInterface
+        public void askFullScreen() {
+            runOnUiThread(() -> {
+                try {
+                    if (Build.VERSION.SDK_INT >= 34) {
+                        startActivity(new Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", Uri.parse("package:" + getPackageName())));
+                    }
+                } catch (Exception e) {
+                    openAppSettings();
+                }
+            });
+        }
+
+        /** "ok" when the app may show over other apps, so the alert fills the screen even while the phone is in use. */
+        @JavascriptInterface
+        public String overlayStatus() {
+            if (Build.VERSION.SDK_INT < 23) return "ok";
+            return android.provider.Settings.canDrawOverlays(MainActivity.this) ? "ok" : "off";
+        }
+
+        @JavascriptInterface
+        public void askOverlay() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+                } catch (Exception e) {
+                    openAppSettings();
+                }
+            });
         }
 
         @JavascriptInterface

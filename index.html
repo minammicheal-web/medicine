@@ -1516,7 +1516,7 @@ function medReset(){const AR=/^ar/i.test(document.documentElement.lang||'');
     apply:(sc,f,t)=>{const L=new Set(pick(sc));if(f)L.forEach(c=>{Object.keys(c.log||{}).forEach(k=>{if(inR(k,f,t))delete c.log[k]})});else S.courses=S.courses.filter(c=>!L.has(c));save();render()},
     wipe:()=>{S=defaults();save();applyTheme();view='home';render()},
     done:m=>toast(m)})}
-function defaults(){return {profiles:[{id:'me',name:'Me'}],active:'all',courses:[],lib:{},settings:{theme:'auto',remindOn:true,loud:false,doctor:true,autoClear:'off',stockWarn:'2'}}}
+function defaults(){return {profiles:[{id:'me',name:'Me'}],active:'all',courses:[],lib:{},settings:{theme:'auto',remindOn:true,style:'full',snooze:'10',doctor:true,autoClear:'off',stockWarn:'2'}}}
 function load(){
   const d=defaults();let raw=null;
   try{raw=localStorage.getItem(KEY)}catch(e){raw=mem}
@@ -1560,17 +1560,20 @@ function doses(c){
 function info(c){
   const ds=doses(c),now=Date.now(),first=ds[0],last=ds[ds.length-1];
   let taken=0,skipped=0,missed=0,next=null;
-  ds.forEach(t=>{const l=c.log&&c.log[t];if(l&&l.s==='taken')taken++;else if(l&&l.s==='skipped')skipped++;else if(t<=now-HOUR)missed++;else if(next===null)next=t});
+  ds.forEach(t=>{const l=c.log&&c.log[t],w=l&&l.s==='later'?l.to:t;if(l&&l.s==='taken')taken++;else if(l&&l.s==='skipped')skipped++;else if(w<=now-HOUR)missed++;else if(next===null)next=t});
   const state=now<first?'upcoming':now>last+HOUR&&next===null?'finished':'active';
   return {ds:ds,first:first,last:last,total:ds.length,taken:taken,skipped:skipped,missed:missed,next:next,state:state};
 }
+/* a dose put off from the reminder ("Later" / "Snooze") keeps its place but is due at l.to */
+const done=(c,t)=>{const l=c.log&&c.log[t];return !!l&&l.s!=='later'};
 function status(c,t){
-  const l=c.log&&c.log[t];if(l)return l.s;
-  const now=Date.now();
-  if(t>now)return 'upcoming';
-  return now-t<=HOUR?'due':'missed';
+  const l=c.log&&c.log[t];
+  if(l&&l.s!=='later')return l.s;
+  const now=Date.now(),w=l?l.to:t;
+  if(w>now)return l?'later':'upcoming';
+  return now-w<=HOUR?'due':'missed';
 }
-const ST_TAG={taken:['ok','✓ Taken'],skipped:['mute','Skipped'],missed:['bad','Missed'],due:['warn','Due now'],upcoming:['info','Upcoming']};
+const ST_TAG={taken:['ok','✓ Taken'],skipped:['mute','Skipped'],missed:['bad','Missed'],due:['warn','Due now'],upcoming:['info','Upcoming'],later:['info','⏰ Later']};
 const tag=(k,txt)=>'<span class="tag '+k+'">'+esc(txt)+'</span>';
 const stTag=s=>tag(ST_TAG[s][0],ST_TAG[s][1]);
 
@@ -1616,11 +1619,11 @@ function stockInfo(c){
   const st=c.stock;if(!st||!st.on)return null;
   const ds=doses(c),now=Date.now(),per=perDose(c),log=c.log||{};
   let used=0;
-  ds.forEach(t=>{const l=log[t];
+  ds.forEach(t=>{const l=log[t]&&log[t].s!=='later'?log[t]:null;
     if(l&&l.s==='taken'){if((l.at||t)>=st.at&&t>=st.at-12*HOUR)used++}
     else if(!l&&t>=st.at&&t<=now)used++});
   const left=Math.max(0,st.base-used*per);
-  const fut=ds.filter(t=>t>now&&!log[t]);
+  const fut=ds.filter(t=>t>now&&!done(c,t));
   const covered=per>0?Math.floor(left/per+1e-9):fut.length;
   const enough=covered>=fut.length,runOut=enough?null:fut[covered];
   const need=Math.max(0,fut.length*per-left);
@@ -1683,7 +1686,10 @@ function pullTaken(){
   if(!(window.Android&&typeof Android.pullTaken==='function'))return false;
   let a=[];try{a=JSON.parse(Android.pullTaken()||'[]')}catch(e){}
   let ch=false;
-  a.forEach(x=>{const c=S.courses.find(k=>k.id===x.cid);if(c){c.log=c.log||{};c.log[x.dt]={s:'taken',at:x.at||Date.now()};ch=true}});
+  a.forEach(x=>{const c=S.courses.find(k=>k.id===x.cid);if(!c)return;c.log=c.log||{};
+    if(x.s==='later'){if(!done(c,x.dt))c.log[x.dt]={s:'later',to:x.to,at:x.at||Date.now()}}
+    else c.log[x.dt]={s:'taken',at:x.at||Date.now()};
+    ch=true});
   return ch;
 }
 function refreshData(){const a=pullTaken(),b=autoClear();if(a||b)save();return a||b}
@@ -1753,6 +1759,8 @@ function applySelect(id,v){
   switch(id){
     case 'theme':S.settings.theme=v;applyTheme();save();render();break;
     case 'stockWarn':S.settings.stockWarn=v;save();render();break;
+    case 'style':S.settings.style=v;save();render();break;
+    case 'snooze':S.settings.snooze=v;save();render();break;
     case 'autoClear':S.settings.autoClear=v;autoClear();save();render();if(v!=='off')toast('Finished courses will be erased automatically');break;
   }
 }
@@ -1776,9 +1784,10 @@ function vHome(){
   let h=chips();
   if(!list.length)return h+'<section class="card center"><div style="font-size:44px">💊</div><h3 style="margin:8px 0 4px">No medicines yet</h3><div class="muted small">Add a medicine and the app reminds you of every dose.</div><button class="btn big" style="margin-top:16px" data-a="add">Add medicine</button></section>';
   /* due now */
-  const due=dosesBetween(now-HOUR*12,now+60000).filter(x=>status(x.c,x.t)==='due');
+  const due=dosesBetween(now-DAY*3,now+60000).filter(x=>status(x.c,x.t)==='due');
   due.forEach(x=>{
-    h+='<section class="card center next"><div class="muted small">Due now'+who(x.c)+'</div><div class="nm">'+esc(x.c.name)+'</div><div>'+esc(amountText(x.c.amount,x.c.unit))+' · '+hm(new Date(x.t))+'</div>'+
+    const lt=x.c.log&&x.c.log[x.t];
+    h+='<section class="card center next"><div class="muted small">Due now'+who(x.c)+'</div><div class="nm">'+esc(x.c.name)+'</div><div>'+esc(amountText(x.c.amount,x.c.unit))+' · '+hm(new Date(x.t))+(lt&&lt.s==='later'?' · put off to '+hm(new Date(lt.to)):'')+'</div>'+
       '<div class="btns"><button class="btn ghost" data-a="mark" data-s="skipped" data-id="'+x.c.id+'" data-t="'+x.t+'">Skip</button><button class="btn" data-a="mark" data-s="taken" data-id="'+x.c.id+'" data-t="'+x.t+'">✓ Taken</button></div></section>';
   });
   /* next dose */
@@ -1873,9 +1882,11 @@ function vSettings(){
   return '<section class="card"><h3>Appearance</h3>'+msel('theme','Theme',[['auto','Follow device'],['dark','Dark'],['light','Light']],s.theme||'auto')+'</section>'+
     '<section class="card"><h3>Reminders</h3>'+
     '<label class="chkline"><input type="checkbox" data-flag="remindOn"'+(s.remindOn?' checked':'')+'> A notification for every dose</label>'+
-    '<label class="chkline"><input type="checkbox" data-flag="loud"'+(s.loud?' checked':'')+'> Ring like an alarm (loud, until answered)</label>'+
+    msel('style','How a dose reminder looks',[['full','Full screen · short tone'],['alarm','Full screen · rings like an alarm'],['simple','Normal notification']],s.style||'full')+
+    msel('snooze','Snooze for',[['5','5 minutes'],['10','10 minutes'],['15','15 minutes'],['30','30 minutes']],String(s.snooze||10))+
+    fullScreenHelp()+
     '<label class="chkline"><input type="checkbox" data-flag="doctor"'+(s.doctor?' checked':'')+'> Remind me to visit the doctor when a course ends</label>'+
-    '<div class="muted small" style="margin-top:6px">Each dose notification has <b>Taken</b> and <b>Snooze 10 min</b> buttons.</div>'+
+    '<div class="muted small" style="margin-top:6px">Each dose reminder has <b>Snooze</b>, <b>✓ Taken</b> and <b>Later…</b> (pick when to be reminded again). Missed doses can be rescheduled from the dose list — the course end date moves with them.</div>'+
     '<button class="btn ghost full" style="margin-top:14px" data-a="testnotif">Send a test notification</button></section>'+
     '<section class="card"><h3>Stock</h3>'+msel('stockWarn','Warn new medicines before they run out',STOCK_WARN,String(s.stockWarn||2))+
     '<div class="muted small" style="margin-top:8px">Each medicine can have its own warning time — open it and tap Edit. Packs and counts are the same as in the Pharmacy app (Box › Strip › Tablet …).</div></section>'+
@@ -2247,6 +2258,7 @@ document.addEventListener('click',ev=>{
   const k=b.dataset.pk,P=PK;
   if(k==='cancel'){history.back();return}
   if(P.kind==='take'){takeChoice(k);return}
+  if(P.kind==='move'){moveChoice(k);return}
   if(P.kind==='date'){
     if(k==='prev'||k==='next'){const d=new Date(P.y,P.m+(k==='next'?1:-1),1);P.y=d.getFullYear();P.m=d.getMonth()}
     else if(k==='years')P.years=!P.years;
@@ -2270,7 +2282,9 @@ function doseSheet(id,t){
   const s=status(c,t),l=c.log&&c.log[t];
   openModal('<h3>'+esc(c.name)+'</h3><div class="muted">'+esc(amountText(c.amount,c.unit))+who(c)+'</div><div style="margin:8px 0">'+esc(dLong(t))+' at <b>'+hm(new Date(t))+'</b> '+stTag(s)+'</div>'+
     (l&&l.at&&l.s==='taken'?'<div class="muted small">Marked taken at '+esc(dt(l.at))+'</div>':'')+
+    (l&&l.s==='later'?'<div class="muted small">Put off — reminder at '+esc(dayWord(l.to)+' '+hm(new Date(l.to)))+'</div>':'')+
     '<div class="btns"><button class="btn ghost" data-a="mark" data-s="skipped" data-id="'+c.id+'" data-t="'+t+'">Skipped</button><button class="btn" data-a="mark" data-s="taken" data-id="'+c.id+'" data-t="'+t+'">✓ Taken</button></div>'+
+    (canMove(s)?'<div class="btns"><button class="btn ghost" data-a="move" data-id="'+c.id+'" data-t="'+t+'">⏩ Reschedule this dose</button></div>':'')+
     (l?'<div class="center" style="margin-top:8px"><button class="link" data-a="mark" data-s="" data-id="'+c.id+'" data-t="'+t+'">Remove the mark</button></div>':''));
 }
 /* ================= taken late: keep the schedule, or move the next doses ================= */
@@ -2324,6 +2338,57 @@ function takeChoice(k){
   setTimeout(()=>{after();toast(k==='shift'?'✓ Taken · next doses moved':'✓ '+c.name+' taken')},0);
 }
 
+/* ================= reschedule a missed dose: move it (and the doses after it), or just remind later ================= */
+const canMove=s=>s==='missed'||s==='due'||s==='later';
+function moveFrom(c,t,at){
+  const old=doses(c),k=old.indexOf(t);if(k<0)return false;
+  c.anchors=(c.anchors||[]).filter(a=>a.k<k);c.anchors.push({k:k,t:at});
+  const nw=doses(c),log={};
+  Object.keys(c.log||{}).forEach(key=>{const i=old.indexOf(+key);if(i>=k&&nw[i]!=null)log[nw[i]]=c.log[key];else log[key]=c.log[key]});
+  delete log[nw[k]];
+  c.log=log;return true;
+}
+function moveDose(id,t,after){
+  const c=S.courses.find(x=>x.id===id);if(!c)return;
+  const d=new Date();d.setSeconds(0,0);d.setMinutes(Math.ceil((d.getMinutes()+1)/5)*5);
+  PK={kind:'move',id:id,t:t,at:d.getTime(),after:after};
+  drawMove();
+}
+function drawMove(){
+  const P=PK,c=S.courses.find(x=>x.id===P.id);if(!c){closePicker();return}
+  const ds=doses(c),k=ds.indexOf(P.t),oldEnd=ds[ds.length-1];
+  const copy=JSON.parse(JSON.stringify(c));moveFrom(copy,P.t,P.at);
+  const nd=doses(copy),newEnd=nd[nd.length-1],nextNew=nd[k+1];
+  const when=x=>dayWord(x)+' '+hm(new Date(x));
+  const badShift=k>0&&P.at<=ds[k-1],badLater=P.at<=Date.now();
+  pkShell('<div class="pkh" style="border:0;padding-bottom:6px"><small>Reschedule dose</small><div class="big" style="margin-top:14px;font-size:24px">'+esc(c.name)+'</div>'+
+    '<div class="muted small" style="margin-top:6px">Was due '+esc(when(P.t))+'<br>New time <button class="link" data-pk="mvtime" style="padding:0">'+esc(when(P.at))+' ✎</button></div></div>'+
+    '<div class="tko">'+
+    '<button class="tk" data-pk="mvshift"'+(badShift?' disabled':'')+'><b>Move this dose and the ones after it</b><small>'+(badShift?'The new time must be after the previous dose':
+      (nextNew?'Next dose at '+esc(when(nextNew))+'. ':'')+'The course now ends <span style="font-weight:700;color:var(--text)">'+esc(dt(newEnd))+'</span> (was '+esc(dt(oldEnd))+').')+'</small></button>'+
+    '<button class="tk" data-pk="mvlater"'+(badLater?' disabled':'')+'><b>Only this dose — remind me then</b><small>'+(badLater?'Pick a time that has not passed yet':'The other doses stay as they are. The course still ends '+esc(dt(oldEnd))+'.')+'</small></button></div>'+
+    '<div class="pkb"><span class="sp"></span><button data-pk="cancel">Cancel</button></div>');
+}
+function moveChoice(k){
+  const P=PK;
+  if(k==='mvtime'){
+    const back={id:P.id,t:P.t,after:P.after},cur=new Date(P.at);
+    timePicker(hm(cur),v=>{
+      const p=v.split(':').map(Number),d=new Date();d.setHours(p[0],p[1],0,0);
+      if(d.getTime()<Date.now()-60000)d.setDate(d.getDate()+1);
+      setTimeout(()=>{PK={kind:'move',id:back.id,t:back.t,at:d.getTime(),after:back.after};drawMove()},150);
+    });
+    return;
+  }
+  const c=S.courses.find(x=>x.id===P.id);if(!c)return;
+  let msg;
+  if(k==='mvshift'){if(!moveFrom(c,P.t,P.at))return;const ds=doses(c);msg='Moved · course ends '+dt(ds[ds.length-1])}
+  else if(k==='mvlater'){c.log=c.log||{};c.log[P.t]={s:'later',to:P.at,at:Date.now()};msg='I\'ll remind you '+dayWord(P.at).toLowerCase()+' at '+hm(new Date(P.at))}
+  else return;
+  save();const after=P.after;history.back();
+  setTimeout(()=>{after();toast(msg)},0);
+}
+
 /* ================= doses popup (stays open, long-press to select many) ================= */
 let DP=null;
 function openDoses(id){
@@ -2353,7 +2418,8 @@ function drawDoses(){
       '<span class="tm">'+hm(new Date(t))+'</span><span class="what">'+esc(amountText(c.amount,c.unit))+'</span>'+stTag(s)+'</div>';
     if(DP.open===t&&!selMode){
       const l2=c.log&&c.log[t];
-      h+='<div class="dact"><button class="btn" data-dp="taken" data-t="'+t+'">✓ Taken</button><button class="btn ghost" data-dp="skipped" data-t="'+t+'">Skipped</button>'+(l2?'<button class="btn ghost" data-dp="unmark" data-t="'+t+'">Clear</button>':'')+'</div>';
+      h+='<div class="dact"><button class="btn" data-dp="taken" data-t="'+t+'">✓ Taken</button><button class="btn ghost" data-dp="skipped" data-t="'+t+'">Skipped</button>'+(canMove(s)?'<button class="btn ghost" data-dp="move" data-t="'+t+'">⏩ Move</button>':'')+(l2?'<button class="btn ghost" data-dp="unmark" data-t="'+t+'">Clear</button>':'')+'</div>'+
+        (l2&&l2.s==='later'?'<div class="muted small" style="padding:0 14px 8px">Reminder at '+esc(dayWord(l2.to)+' '+hm(new Date(l2.to)))+'</div>':'');
     }
   });
   l.innerHTML=h;l.scrollTop=top;
@@ -2390,6 +2456,7 @@ document.addEventListener('click',ev=>{
     const k=b.dataset.dp,t=+b.dataset.t;
     if(k==='close'){history.back();return}
     if(k==='taken'){DP.open=null;takeDose(DP.id,t,()=>{if(DP)drawDoses()});return}
+    if(k==='move'){DP.open=null;moveDose(DP.id,t,()=>{if(DP)drawDoses()});return}
     if(k==='taken'||k==='skipped'||k==='unmark'){setMarks([t],k==='unmark'?'':k);DP.open=null;drawDoses();if(k==='taken')toast('✓ Marked taken');return}
     if(k==='cancelsel'){DP.sel=null;drawDoses();return}
     if(k==='allmissed'){const c=S.courses.find(x=>x.id===DP.id);doses(c).forEach(x=>{const s=status(c,x);if(s==='missed'||s==='due')DP.sel.add(x)});drawDoses();return}
@@ -2437,8 +2504,10 @@ function planItems(){
   S.courses.forEach(c=>{
     const i=info(c),nm=multi()?profile(c.pid).name:'';
     if(s.remindOn)i.ds.forEach(t=>{
-      if(t<=now||t>horizon||(c.log&&c.log[t]))return;
-      out.push({t:t,id:'d-'+c.id+'-'+t,k:s.loud?'alarm':'remind',title:'💊 Time for '+c.name+(nm?' · '+nm:''),text:'Take '+amountText(c.amount,c.unit)+(c.notes?' — '+c.notes:'')+'.',cid:c.id,dt:t});
+      if(done(c,t))return;
+      const l=c.log&&c.log[t],w=l?l.to:t;
+      if(w<=now||w>horizon)return;
+      out.push({t:w,id:'d-'+c.id+'-'+t+(l?'-l':''),k:remindKind(),sz:+s.snooze||10,title:'💊 Time for '+c.name+(nm?' · '+nm:''),text:'Take '+amountText(c.amount,c.unit)+(c.notes?' — '+c.notes:'')+'.',cid:c.id,dt:t});
     });
     const sk=i.state!=='finished'?stockInfo(c):null;
     if(sk&&sk.runOut){
@@ -2465,6 +2534,13 @@ function planItems(){
   out.sort((a,b)=>a.t-b.t);
   return out.slice(0,400);
 }
+const remindKind=()=>S.settings.style==='alarm'?'alarm':S.settings.style==='simple'?'remind':'full';
+/* doses answered in the app in the last 3 days: their notification / full-screen alert goes away */
+function answered(){
+  const out=[],from=Date.now()-3*DAY;
+  S.courses.forEach(c=>Object.keys(c.log||{}).forEach(k=>{const t=+k;if(t>=from-DAY&&done(c,t))out.push([c.id,t])}));
+  return out;
+}
 let syncT=null,askedNotif=false,stockToldDirty=false;
 function syncNative(){
   if(!hasNative())return;
@@ -2473,6 +2549,7 @@ function syncNative(){
     try{
       const items=planItems();
       window.Android.setPlan(JSON.stringify(items));
+      if(typeof window.Android.dismiss==='function')window.Android.dismiss(JSON.stringify(answered()));
       if(stockToldDirty){stockToldDirty=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
       if(items.length&&!askedNotif&&typeof window.Android.notifStatus==='function'&&window.Android.notifStatus()!=='granted'){
         askedNotif=true;window.Android.askNotifications();
@@ -2480,12 +2557,21 @@ function syncNative(){
     }catch(e){}
   },400);
 }
+/* Full-screen alerts need two phone permissions; show a button for each one that is off */
+function fullScreenHelp(){
+  const A=window.Android;if(!A||S.settings.style==='simple'||typeof A.overlayStatus!=='function')return '';
+  let h='';
+  if(A.fullScreenStatus()!=='ok')h+='<div class="warnbox" style="margin-top:10px">Full-screen alerts are switched off for this app.<div class="btns" style="margin-top:8px"><button class="btn" data-a="askfsi">Allow full-screen alerts</button></div></div>';
+  if(A.overlayStatus()!=='ok')h+='<div class="muted small" style="margin-top:10px">The alert fills the screen when the phone is locked. To get it full screen while you\'re using the phone too, allow <b>Display over other apps</b>.</div><div class="btns" style="margin-top:6px"><button class="btn ghost" data-a="askoverlay">Allow display over other apps</button></div>';
+  return h;
+}
 function testNotification(){
   if(!hasNative()){toast('Notifications work in the installed app');return}
   try{
     if(window.Android.notifStatus()!=='granted'){window.Android.askNotifications();toast('Allow notifications, then try again');return}
     const items=planItems();
-    items.push({t:Date.now()+5000,id:'test',k:S.settings.loud?'alarm':'remind',title:'💊 Test reminder',text:'Notifications are working.'});
+    const tt=Date.now()+5000;
+    items.push({t:tt,id:'test',k:remindKind(),sz:+S.settings.snooze||10,title:'💊 Test reminder',text:'Notifications are working. Try Snooze, Taken or Later.',cid:'test',dt:tt});
     window.Android.setPlan(JSON.stringify(items));
     toast('A test notification will appear in 5 seconds');
   }catch(e){toast('Could not send the test')}
@@ -2561,6 +2647,7 @@ document.addEventListener('click',async ev=>{
     case 'toggle':toggleCourse(t.closest('.course'),id);break;
     case 'dose':doseSheet(id,+t.dataset.t);break;
     case 'mark':mark(id,+t.dataset.t,t.dataset.s);break;
+    case 'move':closeModal();setTimeout(()=>moveDose(id,+t.dataset.t,()=>render()),0);break;
     case 'clear':clearCourse(id);break;
     case 'renew':{const c=S.courses.find(x=>x.id===id);if(!c)break;const n=nextSlot();draft=newDraft({pid:c.pid,name:c.name,amount:String(c.amount),unit:c.unit,every:String(c.every),everyU:c.everyU,dur:String(c.dur),durU:c.durU,notes:c.notes||'',date:ymd(n),time:hm(n)});Object.assign(draft,stDraftFrom(c),{stQ0:null});lk=null;go('edit');break}
     case 'clearfinished':{
@@ -2597,6 +2684,8 @@ document.addEventListener('click',async ev=>{
       if(!await ask('Delete '+p.name+'?','Delete','Their medicines and reminders are erased too.'))break;
       closeModal();S.profiles=S.profiles.filter(x=>x.id!==id);S.courses=S.courses.filter(c=>c.pid!==id);if(S.active===id)S.active='all';save();render();break}
     case 'testnotif':testNotification();break;
+    case 'askfsi':window.Android.askFullScreen();break;
+    case 'askoverlay':window.Android.askOverlay();break;
     case 'dellib':delete S.lib[id];save();render();break;
     case 'backup':backup();break;
     case 'restore':$('#restorefile').click();break;
@@ -2634,7 +2723,7 @@ function resume(){
   const ch=refreshData();
   syncNative();
   if(DP){if(ch)drawDoses();return}
-  if(view!=='edit'&&!$('#modal').classList.contains('show')&&(ch||view==='home'))render();
+  if(view!=='edit'&&!$('#modal').classList.contains('show')&&(ch||view==='home'||view==='settings'))render();
 }
 window.onAppResume=resume;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume()});
