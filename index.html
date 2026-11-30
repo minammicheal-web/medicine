@@ -1804,7 +1804,7 @@ function ask(msg,ok,sub){return new Promise(res=>{
 })}
 const TABS=[['home','Today'],['meds','Medicines'],['hist','History'],['people','People']];
 const tabIdx=v=>TABS.findIndex(t=>t[0]===v);
-function buildTabs(){$('#tabs').innerHTML=TABS.map(t=>'<button class="tab" data-tab="'+t[0]+'" data-go="'+t[0]+'">'+t[1]+'</button>').join('')}
+function buildTabs(){$('#tabs').innerHTML=TABS.filter(t=>t[0]!=='home').map(t=>'<button class="tab" data-tab="'+t[0]+'" data-go="'+t[0]+'">'+t[1]+'</button>').join('')}
 function switchTab(v,dir){
   if(v===view)return;
   const from=tabIdx(view),to=tabIdx(v);
@@ -3078,7 +3078,7 @@ document.addEventListener('pointerdown',ev=>{
 applyTheme();
 refreshData();
 window.__app={parseDose:parseDose,doses:doses,info:info,planItems:planItems,get:()=>S,set:o=>{S=o;save();render()},draft:()=>draft,lk:()=>lk};
-window.__app.go=go;window.__app.screens=()=>{const V=({home:vHome,meds:vMeds,hist:vHist,people:vPeople,settings:vSettings}),ks=Object.keys(V),T2=(typeof TITLES!=='undefined'?TITLES:{});return ks.map(k=>{const t=(TABS.find(x=>x[0]===k)||[]),lab=k==='settings'?(T2.settings||'Settings'):(t[t.length-1]||T2[k]||k);return[k,String(lab).replace(/<[^>]*>/g,''),()=>{try{return V[k]()}catch(e){return''}}]})};
+window.__app.go=go;window.__app.view=()=>view;window.__app.screens=()=>{const V=({home:vHome,meds:vMeds,hist:vHist,people:vPeople,settings:vSettings}),ks=Object.keys(V),T2=(typeof TITLES!=='undefined'?TITLES:{});return ks.map(k=>{const t=(TABS.find(x=>x[0]===k)||[]),lab=k==='settings'?(T2.settings||'Settings'):(t[t.length-1]||T2[k]||k);return[k,String(lab).replace(/<[^>]*>/g,''),()=>{try{return V[k]()}catch(e){return''}}]})};
 
 
 
@@ -3249,5 +3249,256 @@ if(D.readyState==='complete')setTimeout(start,0);else window.addEventListener('l
 })();
 </script>
 <!-- mkx2:end -->
+<script id="mk-help">
+/* help content for this app: what each screen does (? button) and the FAQ page */
+window.MKHELP={
+screens:{
+ home:{t:'Today — your doses',
+  d:'The doses that are due now, the next dose, today\'s list, and alerts when a medicine is running low or a course has finished.',
+  s:['When a dose is due, tap <b>✓ Taken</b> after you take it, or <b>Skip</b> if you won\'t take it.',
+   'Took the next dose early? Tap <b>I took it already</b> under <b>Next dose</b>.',
+   'Look at <b>Today</b> for every dose of the day and whether it was taken.',
+   'A 🛒 card means a medicine is running low: it tells you how much to buy to finish the course.'],
+  tips:['The round <b>+</b> button adds a medicine.','If you follow several people, use the name buttons at the top to switch between them.']},
+ meds:{t:'Medicines',
+  d:'Every medicine: the ones you are taking now, the ones starting later, and finished courses.',
+  s:['Tap the round <b>+</b> button to add a medicine.','Tap a medicine to see its doses, stock and readings, or to edit it.','Tap <b>Clear all finished courses</b> to tidy the list.']},
+ hist:{t:'History',
+  d:'The doses of the last 30 days: taken on time, late or missed, with any readings.',
+  s:['Read <b>Doses taken on time</b> and <b>Missed doses</b> at the top.','Scroll down for each day.','Tap <b>📄 Report for the doctor (PDF)</b> to share a report with your doctor.']},
+ people:{t:'People',
+  d:'Follow the medicines of your family members, each one separately.',
+  s:['Tap <b>+ Add a person</b> and type their name.','Add a WhatsApp number of whoever follows that person, to get a button to tell them when a dose is missed.','Use the name buttons at the top of each page to switch between people.']},
+ edit:{t:'Add or edit a medicine',
+  d:'The medicine, its dose, how often, for how long, and its stock.',
+  s:['Type the <b>Medicine name</b>. Saved medicines pop up as you type.',
+   'Set <b>Each dose</b> (the amount) and the <b>First dose</b> time.',
+   'Choose <b>Repeat every</b> (for example every 8 hours) and <b>For how long</b>.',
+   'Optional: add stock, notes, a photo of the box, or readings to ask for after each dose.',
+   'Tap <b>Save &amp; set reminders</b>.']},
+ settings:{t:'Settings',
+  d:'Look, reminders, quiet hours, stock warnings, saved medicines and backup.',
+  s:['Choose the theme under <b>Appearance</b>.','Under <b>Reminders</b> choose how a dose reminder looks and how snooze works.','Set <b>Quiet hours</b> at night if needed.','Tap <b>Send a test notification</b> to check reminders work.','Under <b>Data</b> tap <b>Back up</b> to save a copy of everything.']},
+ more:{t:'More',d:'The pages that do not fit on the bottom bar.',s:['Tap a page to open it.','Tap <b>Choose the bar buttons</b> to pick the pages on the bar.']}
+},
+faq:[
+ {c:'edit',q:'How do I add a medicine?',k:'add new medicine',s:['Tap the round <b>+</b> button (on Today, Medicines or History).','Type the name, the dose and the first dose time.','Choose how often and for how long.','Tap <b>Save &amp; set reminders</b>.']},
+ {c:'home',q:'How do I mark a dose as taken?',k:'taken dose done',s:['When the reminder comes, tap <b>✓ Taken</b> in the notification.','Or open <b>Today</b> and tap <b>✓ Taken</b> next to the dose.']},
+ {c:'home',q:'I took a dose early. What do I do?',k:'early already',s:['Open <b>Today</b>.','Under <b>Next dose</b> tap <b>I took it already</b>.']},
+ {c:'home',q:'I missed a dose. What happens?',k:'missed late reschedule',s:['After the time you set, the app tells you the dose was missed.','Missed doses can be rescheduled from the dose list; the course end date moves with them.','Always ask your doctor or pharmacist what to do about a missed dose.']},
+ {c:'settings',q:'How do I snooze a reminder?',k:'snooze later',s:['In the reminder tap <b>Snooze</b>, or <b>Later…</b> to pick a time.','To change the snooze time open <b>Settings › Reminders › Snooze for</b>.']},
+ {c:'settings',q:'The reminder does not ring. What should I check?',k:'notification not working sound',s:['Open <b>Settings</b> and make sure <b>A notification for every dose</b> is on.','Tap <b>Send a test notification</b>.','In the phone settings, allow notifications and alarms for the app and turn off battery saving for it.']},
+ {c:'edit',q:'How do I track how much medicine is left?',k:'stock left run out buy',s:['Open the medicine and tap <b>Edit</b>.','Type how much you have (box, strip, tablet …).','The app warns you before it runs out and tells you how much to buy.']},
+ {c:'edit',q:'How do I record a reading (like blood pressure)?',k:'reading pressure sugar',s:['Open the medicine and tap <b>Edit</b>.','Under <b>Readings</b> turn on <b>After each dose, ask me for a reading</b>.','Readings show in History and in the doctor report.']},
+ {c:'people',q:'How do I follow medicines for a family member?',k:'family person profile',s:['Open <b>People</b> and tap <b>+ Add a person</b>.','Switch to them with the name buttons at the top.','Add their medicines as usual.']},
+ {c:'hist',q:'How do I make a report for my doctor?',k:'report pdf doctor',s:['Open <b>History</b>.','Tap <b>📄 Report for the doctor (PDF)</b>.','Share or print the PDF.']},
+ {c:'home',q:'How do I repeat a finished course?',k:'repeat again course',s:['On <b>Today</b>, find the card of the finished course.','Tap <b>Repeat course</b>.']},
+ {c:'settings',q:'How do I back up my data?',k:'backup restore phone',s:['Open <b>Settings › Data</b>.','Tap <b>Back up</b> and keep the file.','On a new phone tap <b>Restore</b> and choose that file.']},
+ {c:'',q:'How do I move between pages?',k:'swipe navigate',s:['Tap a page on the bottom bar, or swipe left or right.','The round house button at the top takes you to Today.']}
+]};
+Object.assign(window.MKCFG,{
+ home:()=>{if(__app.view()==='home')return false;__app.go('home');return true},
+ help:{name:'Medicine',at:'#mkxSearch',
+  home:{go:()=>__app.go('home'),on:()=>__app.view()==='home'},
+  cur:()=>__app.view(),
+  settings:{find:'.ms[data-ms=theme]',root:'#view'}}
+});
+</script>
+<!-- mkhelp:start · shared help: round Home and ? buttons in the top bar, a help pop-up for the screen you are on, and a FAQ page with search (opened from Settings). Same block in every app; configure through MKCFG.help, write the content in window.MKHELP. -->
+<style>
+.mkh-hb:not(#mk-z){display:inline-grid!important;place-items:center;padding:0!important;cursor:pointer;flex:none;font:inherit}
+/* four round buttons have to fit next to the title on a small phone */
+.mkh-row:not(#mk-z):not(#mk-z){gap:6px!important;column-gap:6px!important}
+.mkh-row>.mk-hbtn:not(#mk-z):not(#mk-z):not(#mk-z),.mkh-row>.ib:not(#mk-z):not(#mk-z):not(#mk-z){width:42px!important;height:42px!important;min-width:42px!important;margin-inline:0!important}
+.mkh-row>.mk-hbtn svg{width:21px;height:21px}
+@media (max-width:379px){.mkh-row:not(#mk-z):not(#mk-z){gap:4px!important;column-gap:4px!important}.mkh-row>.mk-hbtn:not(#mk-z):not(#mk-z):not(#mk-z),.mkh-row>.ib:not(#mk-z):not(#mk-z):not(#mk-z){width:40px!important;height:40px!important;min-width:40px!important}.mkh-bar .mk-title:not(#mk-z):not(#mk-z):not(#mk-z),.mkh-bar h1:not(#mk-z):not(#mk-z):not(#mk-z){font-size:clamp(19px,5.9vw,32px)!important}}
+.mkh-bar .mk-title:not(#mk-z):not(#mk-z),.mkh-bar h1:not(#mk-z):not(#mk-z){font-size:clamp(21px,6.6vw,32px)!important;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mkh-bar.mk-glass .mk-title:not(#mk-z):not(#mk-z),.mkh-bar.mk-glass h1:not(#mk-z):not(#mk-z){font-size:min(25px,6.2vw)!important}
+.mkh-hb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mkh-hb.on:not(#mk-z):not(#mk-z):not(#mk-z){background:var(--mk-acc,var(--acc,var(--accent,#0d3b8c)))!important;color:var(--mk-on,var(--on,var(--on-accent,#fff)))!important;border-color:transparent!important}
+.mkh-pop{position:fixed;inset:0;z-index:2147483001;background:color-mix(in srgb,var(--mk-bg,var(--bg,#f1f4f9)) 40%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}.mkh-pop[hidden]{display:none}
+.mkh-box{position:absolute;left:12px;right:12px;top:50%;transform:translateY(-50%);max-width:560px;margin:0 auto;max-height:min(80vh,680px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;background:var(--mk-card,var(--card,#fff));color:var(--mk-ink,var(--ink,var(--text,#0a1a33)));border:1px solid var(--mk-line,var(--line,#e0e6ef));border-radius:28px;padding:8px 16px 16px;box-shadow:0 24px 60px rgba(4,12,30,.35),0 6px 16px rgba(4,12,30,.18);font:inherit;text-align:start}
+.mkh-t{display:flex;align-items:center;gap:12px;padding:8px 0 2px;position:sticky;top:-8px;background:inherit;z-index:1}
+.mkh-t h2{flex:1;min-width:0;margin:0;font-size:21px;line-height:1.25;font-weight:800}
+.mkh-ic:not(#mk-z){width:44px;height:44px;min-width:0;max-width:none;padding:0;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--mk-tint,var(--tint,var(--soft,#dce7f8)));color:var(--mk-acc,var(--acc,var(--accent,#0d3b8c)))}
+.mkh-ic svg,.mkh-x svg,.mkh-set svg,.mkh-srch svg,.mkh-q svg,.mkh-rel svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mkh-x{width:44px;height:44px;flex:none;border-radius:50%;border:0;background:none;color:inherit;display:grid;place-items:center;cursor:pointer;padding:0}
+.mkh-x:active,.mkh-rel button:active{background:var(--mk-soft,color-mix(in srgb,currentColor 9%,transparent))}
+[dir=rtl] .mkh-x.bk svg,[dir=rtl] .mkh-rel .mkh-go svg{transform:scaleX(-1)}
+.mkh-d{color:var(--mk-mute,var(--mute,var(--muted,var(--mut,#55647c))));font-size:15px;line-height:1.6;margin:8px 2px 14px}
+.mkh-sub{font-size:13px;font-weight:700;color:var(--mk-mute,var(--mute,var(--muted,var(--mut,#55647c))));margin:18px 2px 10px}
+.mkh-steps{list-style:none;counter-reset:mkh;margin:0;padding:0;display:grid;gap:12px}
+.mkh-steps li{counter-increment:mkh;display:flex;gap:12px;align-items:flex-start;line-height:1.55;font-size:15px}
+.mkh-steps li::before{content:counter(mkh);flex:none;width:28px;height:28px;margin-top:-2px;border-radius:50%;background:var(--mk-tint,var(--tint,var(--soft,#dce7f8)));color:var(--mk-acc,var(--acc,var(--accent,#0d3b8c)));display:grid;place-items:center;font-weight:800;font-size:14px}
+.mkh-tips{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.mkh-tips li{position:relative;padding-inline-start:18px;line-height:1.55;font-size:14px;color:var(--mk-mute,var(--mute,var(--muted,var(--mut,#55647c))))}
+.mkh-tips li::before{content:'';position:absolute;inset-inline-start:4px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--mk-acc,var(--acc,var(--accent,#0d3b8c)))}
+.mkh-rel{display:grid;gap:4px;margin:0 -6px}
+.mkh-rel button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;border:0;background:none;color:inherit;font:inherit;font-size:15px;font-weight:600;text-align:start;padding:8px 10px;border-radius:14px;cursor:pointer}
+.mkh-rel button>span{flex:1}.mkh-rel .mkh-go{color:var(--mk-mute,var(--mute,#55647c));display:grid}
+.mkh-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:16px 0 0;min-height:50px;border-radius:999px;border:0;background:var(--mk-tint,var(--tint,var(--soft,#dce7f8)));color:var(--mk-acc,var(--acc,var(--accent,#0d3b8c)));font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.mkh-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mkh-page{position:fixed;inset:0;z-index:2147482990;background:var(--mk-bg,var(--bg,#f1f4f9));color:var(--mk-ink,var(--ink,var(--text,#0a1a33)));overflow:auto;overscroll-behavior:contain;padding-bottom:calc(28px + env(safe-area-inset-bottom));text-align:start;font:inherit}
+.mkh-page[hidden]{display:none}
+.mkh-top{position:sticky;top:0;z-index:2;background:var(--mk-bg,var(--bg,#f1f4f9));padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
+.mkh-tr{display:flex;align-items:center;gap:8px;max-width:720px;margin:0 auto}
+.mkh-tr h1{flex:1;min-width:0;margin:0;font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.4px}
+.mkh-tr h1 small{display:block;font-size:14px;font-weight:600;letter-spacing:0;color:var(--mk-mute,var(--mute,var(--muted,var(--mut,#55647c))))}
+.mkh-srch{display:flex;align-items:center;gap:6px;max-width:720px;margin:12px auto 0;height:54px;box-sizing:border-box;border-radius:999px;background:var(--mk-card,var(--card,#fff));border:1px solid var(--mk-line,var(--line,#e0e6ef));padding:0 6px 0 16px;color:var(--mk-mute,var(--mute,#55647c))}
+[dir=rtl] .mkh-srch{padding:0 16px 0 6px}
+.mkh-srch input{flex:1;min-width:0;height:50px;border:0!important;background:none!important;box-shadow:none!important;outline:0;font:inherit;font-size:16px;color:var(--mk-ink,var(--ink,var(--text,#0a1a33)));padding:0;margin:0}
+.mkh-srch input::-webkit-search-cancel-button{display:none}
+.mkh-chips{display:flex;gap:8px;overflow-x:auto;max-width:720px;margin:12px auto 0;padding:0 0 2px;scrollbar-width:none}.mkh-chips::-webkit-scrollbar{display:none}
+.mkh-chips button{flex:none;border:1px solid var(--mk-line,var(--line,#e0e6ef));background:var(--mk-card,var(--card,#fff));color:inherit;border-radius:999px;padding:0 16px;min-height:40px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.mkh-chips button.on{background:var(--mk-acc,var(--acc,var(--accent,#0d3b8c)));color:var(--mk-on,var(--on,var(--on-accent,#fff)));border-color:transparent}
+.mkh-list{max-width:720px;margin:6px auto 0;padding:0 12px;display:grid;gap:10px}
+.mkh-list .mkh-sub{margin:14px 6px 2px}
+.mkh-q{background:var(--mk-card,var(--card,#fff));border:1px solid var(--mk-line,var(--line,#e0e6ef));border-radius:20px;overflow:hidden}
+.mkh-q summary{list-style:none;display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:60px;box-sizing:border-box;cursor:pointer;font-weight:700;font-size:16px;line-height:1.4}
+.mkh-q summary::-webkit-details-marker{display:none}
+.mkh-q summary .mkh-ic:not(#mk-z){width:38px;height:38px}.mkh-q summary .mkh-ic svg{width:20px;height:20px}
+.mkh-q summary>span:not(.mkh-ic){flex:1;min-width:0}
+.mkh-q summary .mkh-ch{flex:none;display:grid;color:var(--mk-mute,var(--mute,#55647c));transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.mkh-q[open] summary .mkh-ch{transform:rotate(180deg)}
+.mkh-a{padding:2px 16px 18px}
+.mkh-a .mkh-d{margin-top:0}
+.mkh-q[open] .mkh-a{animation:mkhIn .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes mkhIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.mkh-none{text-align:center;padding:40px 20px;color:var(--mk-mute,var(--mute,#55647c));line-height:1.6}
+.mkh-page mark,.mkh-pop mark{background:color-mix(in srgb,var(--mk-acc,var(--acc,#0d3b8c)) 22%,transparent);color:inherit;border-radius:4px;padding:0 1px}
+.mkh-set:not(#mk-z){display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;margin:0 0 14px;padding:12px 14px;border-radius:20px;border:1px solid var(--mk-line,var(--line,#e0e6ef));background:var(--mk-card,var(--card,#fff));color:var(--mk-ink,var(--ink,var(--text,#0a1a33)));font:inherit;text-align:start;cursor:pointer;min-height:68px;box-shadow:none}
+.mkh-set>span:not(.mkh-ic){flex:1;min-width:0}.mkh-set b{display:block;font-size:16px}.mkh-set small{display:block;margin-top:2px;font-size:13px;color:var(--mk-mute,var(--mute,var(--muted,var(--mut,#55647c))))}
+.mkh-set .mkh-go{color:var(--mk-mute,var(--mute,#55647c));display:grid}[dir=rtl] .mkh-set .mkh-go svg{transform:scaleX(-1)}
+.mkh-set:active{transform:scale(.99)}
+</style>
+<script>
+(function(){'use strict';
+const C=window.MKCFG||{},H=C.help;if(!H)return;
+const D=document,R=D.documentElement,q=(s,r)=>(r||D).querySelector(s),RM=matchMedia('(prefers-reduced-motion: reduce)');
+const ar=()=>H.lang?H.lang()==='ar':getComputedStyle(R).direction==='rtl';
+const L=o=>o==null?'':typeof o==='string'?o:(ar()?(o.ar!=null?o.ar:o.en):(o.en!=null?o.en:o.ar))||'';
+const T=(en,a)=>ar()?a:en;
+const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const I={
+ home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.6 12 3.8l8.5 6.8"/><path d="M5.5 9.2V20h4.6v-5.6h3.8V20h4.6V9.2"/></svg>',
+ help:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M9.4 9.3a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.4-2.6 4"/><path d="M12 17.4h.01" stroke-width="2.8"/></svg>',
+ x:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+ back:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+ search:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>',
+ down:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+ go:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+ book:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 11.5h5"/></svg>'
+};
+const M=()=>window.MKHELP||{screens:{},faq:[]};
+/* the text here is already in the right language: keep the apps' own translators away from it */
+const noTr=el=>{el.setAttribute('translate','no');el.setAttribute('data-notr','');el.classList.add('notr')};
+const haptic=k=>{try{if(window.MK&&MK.haptic)MK.haptic(k||'tap')}catch(e){}};
+
+/* ---------- round buttons in the top bar: Home (if the app wants it) and ? ---------- */
+let hb=null,qb=null;
+function mkBtn(id,ic,label,cls){const b=D.createElement('button');b.type='button';b.id=id;noTr(b);b.className='mk-hbtn mkh-hb'+(cls?' '+cls:'');b.innerHTML=ic;b.setAttribute('aria-label',label);return b}
+function placeBtns(){const at=H.at&&q(H.at);if(!at)return;
+ if(H.home&&(!hb||!hb.isConnected)){hb=q('#mkhHome')||mkBtn('mkhHome',I.home,T('Home','الرئيسية'),H.homeCls);hb.addEventListener('click',()=>{haptic('tick');H.home.go();setTimeout(sync,60)});}
+ if(!qb||!qb.isConnected){qb=q('#mkhHelp')||mkBtn('mkhHelp',I.help,T('Help for this screen','مساعدة للشاشة دي'),H.homeCls);qb.addEventListener('click',()=>{haptic('tap');openHelp(qb)});}
+ if(hb&&hb.nextElementSibling!==qb)at.parentNode.insertBefore(hb,at);
+ if(qb.nextElementSibling!==at)at.parentNode.insertBefore(qb,at);
+ if(hb&&hb.parentNode!==at.parentNode)at.parentNode.insertBefore(hb,qb);
+ at.parentNode.classList.add('mkh-row');const bar=at.closest('.mk-appbar')||at.closest('header');if(bar)bar.classList.add('mkh-bar');
+ sync()}
+function sync(){
+ /* first-run screens (language pick…) have no top buttons */
+ if(H.hide){const h=!!H.hide();[hb,qb].forEach(x=>{if(x&&x.hidden!==h){x.hidden=h;if(h)x.style.setProperty('display','none','important');else x.style.removeProperty('display')}})}
+ if(hb&&H.home.on){const on=!!H.home.on();if(hb.classList.contains('on')!==on){hb.classList.toggle('on',on);if(on)hb.setAttribute('aria-current','page');else hb.removeAttribute('aria-current')}}
+ if(hb){const w=T('Home','الرئيسية');if(hb.getAttribute('aria-label')!==w)hb.setAttribute('aria-label',w)}
+ if(qb){const w=T('Help for this screen','مساعدة للشاشة دي');if(qb.getAttribute('aria-label')!==w)qb.setAttribute('aria-label',w)}}
+const later=()=>setTimeout(()=>{placeBtns();sync();setCard()},60);
+['click','popstate','hashchange','touchend'].forEach(ev=>window.addEventListener(ev,later,{passive:true}));
+
+/* ---------- pop-up that grows from the button, centred on the screen ---------- */
+const STACK=[];
+function makePop(label){const box=D.createElement('div');box.className='mkh-pop';noTr(box);box.hidden=true;box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',label);
+ const panel=D.createElement('div');panel.className='mkh-box';box.appendChild(panel);D.body.appendChild(box);
+ const P={box,panel,from:null,anim:null,closing:false,kind:'pop'};
+ const run=open=>{if(P.anim)P.anim.forEach(a=>a.cancel());if(RM.matches||!panel.animate)return Promise.resolve();
+  const b=(P.from&&P.from.isConnected?P.from:panel).getBoundingClientRect(),p=panel.getBoundingClientRect(),cx=b.left+b.width/2-p.left,cy=b.top+b.height/2-p.top,r=Math.max(8,Math.min(b.width,b.height)/2),
+   Rr=Math.hypot(Math.max(Math.abs(cx),Math.abs(p.width-cx)),Math.max(Math.abs(cy),Math.abs(p.height-cy)))+8,c0=`circle(${r}px at ${cx}px ${cy}px)`,c1=`circle(${Rr}px at ${cx}px ${cy}px)`,k=open?[c0,c1]:[c1,c0],d=open?380:260;
+  P.anim=[panel.animate([{clipPath:k[0],opacity:open?.6:1},{clipPath:k[1],opacity:open?1:.4}],{duration:d,easing:open?'cubic-bezier(.2,.9,.25,1)':'cubic-bezier(.4,0,.8,.4)',fill:'both'}),box.animate([{opacity:open?0:1},{opacity:open?1:0}],{duration:d,easing:'ease',fill:'both'})];
+  return P.anim[0].finished.catch(()=>{})};
+ P.open=from=>{hookBack();P.from=from||null;P.closing=false;box.hidden=false;D.body.style.overflow='hidden';if(!STACK.includes(P))STACK.push(P);panel.scrollTop=0;
+  run(true).then(()=>{if(P.anim&&!P.closing){P.anim.forEach(a=>a.cancel());P.anim=null}})};
+ P.close=()=>{if(box.hidden||P.closing)return;P.closing=true;const i=STACK.indexOf(P);if(i>=0)STACK.splice(i,1);const a=D.activeElement;if(a&&box.contains(a))a.blur();
+  run(false).then(()=>{box.hidden=true;P.closing=false;if(!STACK.length)D.body.style.overflow='';if(P.anim){P.anim.forEach(a=>a.cancel());P.anim=null}})};
+ box.addEventListener('click',e=>{if(e.target===box)P.close()});
+ box.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();P.close()}});
+ return P}
+/* Android back (and Escape) closes the top help layer first */
+function hookBack(){if(!window.MK||MK.__mkh)return;const ob=MK.back;MK.back=function(){const p=STACK[STACK.length-1];if(p){p.close();return true}return ob?ob.apply(this,arguments):false};MK.__mkh=1}
+D.addEventListener('keydown',e=>{if(e.key==='Escape'&&STACK.length){e.preventDefault();STACK[STACK.length-1].close()}});
+
+/* ---------- help for the screen you are on ---------- */
+let HP=null;
+const stepsHtml=s=>s&&s.length?`<ol class="mkh-steps">${s.map(x=>`<li><span>${L(x)}</span></li>`).join('')}</ol>`:'';
+const tipsHtml=s=>s&&s.length?`<ul class="mkh-tips">${s.map(x=>`<li>${L(x)}</li>`).join('')}</ul>`:'';
+function curKey(){let k='';try{k=H.cur?H.cur():''}catch(e){}const S=M().screens||{};return S[k]?k:(S._?'_':k)}
+function openHelp(btn){const S=M().screens||{},k=curKey(),s=S[k]||{t:T('Help','مساعدة'),d:T('Open the questions and answers to learn how to use the app.','افتح الأسئلة والأجوبة عشان تعرف تستخدم التطبيق إزاي.')};
+ if(!HP){HP=makePop(T('Help','مساعدة'));HP.panel.addEventListener('click',e=>{const b=e.target.closest('[data-mkh]');if(!b)return;const a=b.dataset.mkh;
+  if(a==='close')HP.close();else if(a==='faq'){HP.close();openFaq({cat:HP.k})}else if(a==='q'){HP.close();openFaq({open:+b.dataset.i})}})}
+ HP.k=k;const rel=(M().faq||[]).map((f,i)=>[f,i]).filter(([f])=>f.c===k).slice(0,5);
+ HP.panel.innerHTML=`<div class="mkh-t"><span class="mkh-ic">${I.help}</span><h2>${E(L(s.t))}</h2><button type="button" class="mkh-x" data-mkh="close" aria-label="${E(T('Close','إغلاق'))}">${I.x}</button></div>`+
+  (s.d?`<p class="mkh-d">${L(s.d)}</p>`:'')+
+  (s.s&&s.s.length?`<div class="mkh-sub">${E(T('How to use it','إزاي تستخدمها'))}</div>${stepsHtml(s.s)}`:'')+
+  (s.tips&&s.tips.length?`<div class="mkh-sub">${E(T('Good to know','حاجات مفيدة'))}</div>${tipsHtml(s.tips)}`:'')+
+  (rel.length?`<div class="mkh-sub">${E(T('Common questions','أسئلة شائعة'))}</div><div class="mkh-rel">${rel.map(([f,i])=>`<button type="button" data-mkh="q" data-i="${i}"><span>${E(L(f.q))}</span><i class="mkh-go">${I.go}</i></button>`).join('')}</div>`:'')+
+  `<button type="button" class="mkh-btn" data-mkh="faq">${I.book}${E(T('All questions (FAQ)','كل الأسئلة (FAQ)'))}</button>`;
+ HP.box.setAttribute('aria-label',L(s.t));HP.open(btn)}
+
+/* ---------- FAQ page: search, filter by screen, answers with numbered steps ---------- */
+const N=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\u0670\u0640\u0300-\u036f]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+let FP=null,fCat='',fOpen=-1;
+function catsOf(){const S=M().screens||{},F=M().faq||[],seen=[];F.forEach(f=>{if(f.c&&!seen.includes(f.c))seen.push(f.c)});const cl=M().cats||{};return seen.map(c=>[c,L(cl[c])||L((S[c]||{}).t).split(' — ')[0]||c])}
+function mark(txt,words){let h=E(txt);if(!words.length)return h;const n=N(txt);/* highlight only when the plain text matches as-is */
+ words.forEach(w=>{if(w.length<2)return;const re=new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');h=h.replace(re,'<mark>$1</mark>')});return n?h:E(txt)}
+function faqList(){const F=M().faq||[],inp=q('input',FP),qs=N(inp.value),words=qs?qs.split(' '):[],raw=inp.value.trim().split(/\s+/).filter(Boolean);
+ const hits=F.map((f,i)=>[f,i]).filter(([f])=>{if(fCat&&!qs&&f.c!==fCat)return false;if(!words.length)return true;
+  const hay=N([L(f.q),L(f.a),(f.s||[]).map(L).join(' '),L(f.k),L((M().cats||{})[f.c]),L(((M().screens||{})[f.c]||{}).t)].join(' '));return words.every(w=>hay.includes(w))});
+ const box=q('.mkh-list',FP);if(!hits.length){box.innerHTML=`<div class="mkh-none">${E(T('No answer matches that yet. Try other words, like the name of the screen or what you want to do.','مفيش إجابة بالكلام ده. جرّب كلمات تانية، زي اسم الشاشة أو اللي عايز تعمله.'))}</div>`;return}
+ const cats=catsOf(),groups=qs||fCat?[['',hits]]:cats.map(([c,n])=>[n,hits.filter(([f])=>f.c===c)]).concat([['',hits.filter(([f])=>!f.c)]]).filter(g=>g[1].length);
+ box.innerHTML=groups.map(([n,list])=>(n?`<div class="mkh-sub">${E(n)}</div>`:'')+list.map(([f,i])=>`<details class="mkh-q" data-i="${i}"${i===fOpen||(words.length&&hits.length<=2)?' open':''}><summary><span class="mkh-ic">${I.help}</span><span>${mark(L(f.q),raw)}</span><i class="mkh-ch">${I.down}</i></summary><div class="mkh-a">${f.a?`<p class="mkh-d">${L(f.a)}</p>`:''}${stepsHtml(f.s)}${f.tips?`<div class="mkh-sub">${E(T('Good to know','حاجات مفيدة'))}</div>${tipsHtml(f.tips)}`:''}</div></details>`).join('')).join('');
+ if(fOpen>=0){const d=q(`.mkh-q[data-i="${fOpen}"]`,box);if(d)setTimeout(()=>d.scrollIntoView({block:'start',behavior:'auto'}),30);fOpen=-1}}
+function chips(){const c=q('.mkh-chips',FP),cats=catsOf();c.innerHTML=`<button type="button" data-c=""${fCat?'':' class="on"'}>${E(T('All','الكل'))}</button>`+cats.map(([k,n])=>`<button type="button" data-c="${E(k)}"${fCat===k?' class="on"':''}>${E(n)}</button>`).join('');c.hidden=cats.length<2;
+ const on=q('button.on',c);if(on)setTimeout(()=>on.scrollIntoView({inline:'center',block:'nearest'}),30)}
+function openFaq(o){o=o||{};hookBack();
+ if(!FP){FP=D.createElement('div');FP.className='mkh-page';noTr(FP);FP.hidden=true;FP.setAttribute('role','dialog');FP.setAttribute('aria-modal','true');D.body.appendChild(FP);
+  FP.addEventListener('click',e=>{const b=e.target.closest('[data-mkh],[data-c]');if(!b)return;if(b.dataset.c!=null){fCat=b.dataset.c;haptic('tick');chips();faqList();FP.scrollTop=0;return}
+   const a=b.dataset.mkh;if(a==='close')F.close();else if(a==='clear'){const i=q('input',FP);i.value='';i.dispatchEvent(new Event('input'));i.focus()}});
+  FP.addEventListener('input',e=>{if(e.target.matches('input')){q('[data-mkh=clear]',FP).hidden=!e.target.value;faqList()}});
+  FP.addEventListener('toggle',e=>{if(e.target.open)haptic('tick')},true);
+  FP.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();F.close()}})}
+ const app=L(H.name)||D.title||'';
+ FP.setAttribute('aria-label',T('Questions and answers','الأسئلة والأجوبة'));
+ FP.innerHTML=`<div class="mkh-top"><div class="mkh-tr"><button type="button" class="mkh-x bk" data-mkh="close" aria-label="${E(T('Back','رجوع'))}">${I.back}</button><h1>FAQ<small>${E(T('How to do anything in ','إزاي تعمل أي حاجة في ')+app)}</small></h1></div>
+  <form class="mkh-srch" role="search" onsubmit="return false">${I.search}<input type="search" enterkeyhint="search" placeholder="${E(T('What do you want to do?','عايز تعمل إيه؟'))}" aria-label="${E(T('Search the questions','ابحث في الأسئلة'))}"><button type="button" class="mkh-x" data-mkh="clear" aria-label="${E(T('Clear','مسح'))}" hidden>${I.x}</button></form>
+  <div class="mkh-chips"></div></div><div class="mkh-list"></div>`;
+ fCat=o.cat&&(M().faq||[]).some(f=>f.c===o.cat)?o.cat:'';fOpen=o.open!=null?o.open:-1;if(fOpen>=0){const f=(M().faq||[])[fOpen];if(f)fCat=f.c||''}
+ chips();faqList();F.open()}
+const F={open(){FP.hidden=false;FP.scrollTop=0;D.body.style.overflow='hidden';if(!STACK.includes(F))STACK.push(F);
+  if(!RM.matches&&FP.animate){const x=getComputedStyle(R).direction==='rtl'?-44:44;FP.animate([{opacity:0,transform:`translateX(${x}px)`},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.2,.8,.2,1)'})}},
+ close(){if(FP.hidden||F.closing)return;F.closing=true;const i=STACK.indexOf(F);if(i>=0)STACK.splice(i,1);const a=D.activeElement;if(a&&FP.contains(a))a.blur();
+  const done=()=>{FP.hidden=true;F.closing=false;if(!STACK.length)D.body.style.overflow=''};
+  if(RM.matches||!FP.animate)return done();const x=getComputedStyle(R).direction==='rtl'?-44:44;FP.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${x}px)`}],{duration:220,easing:'cubic-bezier(.4,0,.8,.4)'}).finished.then(done,done)}};
+
+/* ---------- FAQ button at the top of Settings ---------- */
+function setCard(){const st=H.settings;if(!st)return;const a=q(st.find);if(!a)return;const root=st.root?a.closest(st.root):a.parentElement;if(!root||q('.mkh-set',root))return;
+ const b=D.createElement('button');b.type='button';b.className='mkh-set';noTr(b);
+ b.innerHTML=`<span class="mkh-ic">${I.help}</span><span><b>FAQ</b><small>${E(T('Questions and answers: how to do anything in the app, step by step','أسئلة وأجوبة: إزاي تعمل أي حاجة في التطبيق خطوة بخطوة'))}</small></span><i class="mkh-go">${I.go}</i>`;
+ b.addEventListener('click',()=>{haptic('tap');openFaq({})});
+ const af=st.after&&q(st.after,root);if(af)af.after(b);else root.prepend(b)}
+let raf=0;new MutationObserver(()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;setCard();sync();if(!qb||!qb.isConnected||(hb&&!hb.isConnected))placeBtns()})}).observe(D.body,{childList:true,subtree:true});
+
+window.MKH={help:openHelp,faq:openFaq,sync};
+placeBtns();setCard();
+})();
+</script>
+<!-- mkhelp:end -->
 </body>
 </html>
