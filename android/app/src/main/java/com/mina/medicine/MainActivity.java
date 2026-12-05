@@ -47,6 +47,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new M3Update(this, web, "medicine"), "M3U");
         web.addJavascriptInterface(new M3Feedback(this, web), "M3");
         web.addJavascriptInterface(new MKNative(this, web), "MKN");
+        web.addJavascriptInterface(new MKLang(this), "MKL");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -71,7 +72,7 @@ public class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType(image ? "image/*" : "*/*");
-                Intent chooser = Intent.createChooser(i, image ? "Add a photo" : "Choose file");
+                Intent chooser = Intent.createChooser(i, image ? MKLang.L(this, "Add a photo", "إضافة صورة") : MKLang.L(this, "Choose file", "اختار ملف"));
                 // photos: offer the camera too (the picture is saved in Pictures/Medicine)
                 if (image && Build.VERSION.SDK_INT >= 29) {
                     try {

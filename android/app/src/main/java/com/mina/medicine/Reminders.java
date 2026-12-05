@@ -413,13 +413,13 @@ final class Reminders {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
-        NotificationChannel r = new NotificationChannel(CH_REMIND, "Other reminders", NotificationManager.IMPORTANCE_HIGH);
-        r.setDescription("Running low on stock and end of a course");
+        NotificationChannel r = new NotificationChannel(CH_REMIND, MKLang.L(c, "Other reminders", "تذكيرات تانية"), NotificationManager.IMPORTANCE_HIGH);
+        r.setDescription(MKLang.L(c, "Running low on stock and end of a course", "المخزون قرّب يخلص ونهاية الكورس"));
         r.enableVibration(true);
         nm.createNotificationChannel(r);
 
-        NotificationChannel f = new NotificationChannel(CH_FULL, "Dose alerts (full screen)", NotificationManager.IMPORTANCE_HIGH);
-        f.setDescription("Fills the screen with one short tone and stays until you answer");
+        NotificationChannel f = new NotificationChannel(CH_FULL, MKLang.L(c, "Dose alerts (full screen)", "تنبيهات الجرعات (شاشة كاملة)"), NotificationManager.IMPORTANCE_HIGH);
+        f.setDescription(MKLang.L(c, "Fills the screen with one short tone and stays until you answer", "بيملا الشاشة بنغمة قصيرة ويفضل لحد ما ترد"));
         Uri tone = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
         f.setSound(tone, new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
@@ -431,21 +431,21 @@ final class Reminders {
         f.setBypassDnd(false);
         nm.createNotificationChannel(f);
 
-        NotificationChannel q = new NotificationChannel(CH_QUIET, "Dose reminders in quiet hours", NotificationManager.IMPORTANCE_LOW);
-        q.setDescription("Silent reminders during your quiet hours");
+        NotificationChannel q = new NotificationChannel(CH_QUIET, MKLang.L(c, "Dose reminders in quiet hours", "تذكيرات الجرعات في ساعات الهدوء"), NotificationManager.IMPORTANCE_LOW);
+        q.setDescription(MKLang.L(c, "Silent reminders during your quiet hours", "تذكيرات من غير صوت في ساعات الهدوء"));
         q.setSound(null, null);
         q.enableVibration(false);
         nm.createNotificationChannel(q);
 
-        NotificationChannel ms = new NotificationChannel(CH_MISS, "Missed doses", NotificationManager.IMPORTANCE_HIGH);
-        ms.setDescription("When a dose wasn't answered");
+        NotificationChannel ms = new NotificationChannel(CH_MISS, MKLang.L(c, "Missed doses", "جرعات فاتت"), NotificationManager.IMPORTANCE_HIGH);
+        ms.setDescription(MKLang.L(c, "When a dose wasn't answered", "لما محدش يرد على جرعة"));
         ms.enableVibration(true);
         nm.createNotificationChannel(ms);
 
         Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
         if (sound == null) sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-        NotificationChannel al = new NotificationChannel(CH_ALARM, "Dose alarms (loud)", NotificationManager.IMPORTANCE_HIGH);
-        al.setDescription("Rings like an alarm until you answer it");
+        NotificationChannel al = new NotificationChannel(CH_ALARM, MKLang.L(c, "Dose alarms (loud)", "منبّهات الجرعات (عالية)"), NotificationManager.IMPORTANCE_HIGH);
+        al.setDescription(MKLang.L(c, "Rings like an alarm until you answer it", "بيرن زي المنبّه لحد ما ترد"));
         al.setSound(sound, new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -464,7 +464,7 @@ final class Reminders {
             if (nm == null) return;
             String k = o.optString("k", "remind");
             boolean full = "full".equals(k), alarm = "alarm".equals(k), quiet = "quiet".equals(k), miss = "miss".equals(k), dose = isDose(o);
-            String title = o.optString("title", "Medicine");
+            String title = o.optString("title", MKLang.L(c, "Medicine", "الدوا"));
             String text = o.optString("text", "");
             Notification.Builder b;
             if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(c, full ? CH_FULL : alarm ? CH_ALARM : quiet ? CH_QUIET : miss ? CH_MISS : CH_REMIND);
@@ -478,8 +478,8 @@ final class Reminders {
                     .setShowWhen(true);
             Icon ic = Icon.createWithResource(c, R.drawable.ic_stat_pill);
             if (miss) {
-                b.addAction(new Notification.Action.Builder(ic, "✓ Taken", action(c, "taken", o)).build());
-                b.addAction(new Notification.Action.Builder(ic, "Later…", openAlert(c, o, "later")).build());
+                b.addAction(new Notification.Action.Builder(ic, MKLang.L(c, "✓ Taken", "✓ اتاخدت"), action(c, "taken", o)).build());
+                b.addAction(new Notification.Action.Builder(ic, MKLang.L(c, "Later…", "بعدين…"), openAlert(c, o, "later")).build());
                 String wa = o.optString("wa").replaceAll("[^0-9]", "");
                 if (!wa.isEmpty()) {
                     Intent w = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + wa + "?text=" + Uri.encode(o.optString("wamsg"))));
@@ -493,9 +493,9 @@ final class Reminders {
                 return;
             }
             if (dose) {
-                b.addAction(new Notification.Action.Builder(ic, "Snooze " + snoozeMin(o) + " min", action(c, "snooze", o)).build());
-                b.addAction(new Notification.Action.Builder(ic, "✓ Taken", action(c, "taken", o)).build());
-                b.addAction(new Notification.Action.Builder(ic, "Later…", openAlert(c, o, "later")).build());
+                b.addAction(new Notification.Action.Builder(ic, MKLang.L(c, "Snooze " + snoozeMin(o) + " min", "غفوة " + snoozeMin(o) + " دقيقة"), action(c, "snooze", o)).build());
+                b.addAction(new Notification.Action.Builder(ic, MKLang.L(c, "✓ Taken", "✓ اتاخدت"), action(c, "taken", o)).build());
+                b.addAction(new Notification.Action.Builder(ic, MKLang.L(c, "Later…", "بعدين…"), openAlert(c, o, "later")).build());
             }
             if (quiet) {
                 addActive(c, o);
@@ -514,7 +514,7 @@ final class Reminders {
                         .setAutoCancel(false)
                         .setOnlyAlertOnce(true)
                         .setVisibility(Notification.VISIBILITY_PUBLIC);
-                if (!dose) b.addAction(new Notification.Action.Builder(ic, "OK", action(c, "ok", o)).build());
+                if (!dose) b.addAction(new Notification.Action.Builder(ic, MKLang.L(c, "OK", "تمام"), action(c, "ok", o)).build());
                 if (Build.VERSION.SDK_INT < 26) {
                     b.setPriority(Notification.PRIORITY_MAX);
                     if (alarm) {

@@ -119,7 +119,7 @@ public class DoseAlertActivity extends Activity {
         if (cur == null) { finish(); return; }
         root.removeAllViews();
 
-        TextView kicker = text("MEDICINE REMINDER", 13, LIGHT, true);
+        TextView kicker = text(MKLang.L(this, "MEDICINE REMINDER", "تذكير بالدوا"), 13, LIGHT, true);
         kicker.setLetterSpacing(0.12f);
         root.addView(kicker);
 
@@ -149,14 +149,14 @@ public class DoseAlertActivity extends Activity {
         }
 
         long dt = cur.optLong("dt", cur.optLong("t", System.currentTimeMillis()));
-        String when = "Due at " + DateFormat.getTimeFormat(this).format(new Date(dt));
+        String when = MKLang.L(this, "Due at ", "ميعادها الساعة ") + DateFormat.getTimeFormat(this).format(new Date(dt));
         TextView w = text(when, 15, 0xFF9BABC4, false);
         w.setPadding(0, dp(14), 0, 0);
         root.addView(w);
 
         int more = a.length() - 1;
         if (more > 0) {
-            TextView m = text("+" + more + " more waiting", 14, LIGHT, true);
+            TextView m = text(MKLang.L(this, "+" + more + " more waiting", "+" + more + " كمان مستنيين"), 14, LIGHT, true);
             GradientDrawable chip = new GradientDrawable();
             chip.setCornerRadius(dp(16));
             chip.setColor(0x2E8AB4F8);
@@ -178,10 +178,10 @@ public class DoseAlertActivity extends Activity {
 
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            Button snooze = button("Snooze " + Reminders.snoozeMin(cur) + " min", 0x1FFFFFFF, Color.WHITE, 0x66FFFFFF);
+            Button snooze = button(MKLang.L(this, "Snooze " + Reminders.snoozeMin(cur) + " min", "غفوة " + Reminders.snoozeMin(cur) + " دقيقة"), 0x1FFFFFFF, Color.WHITE, 0x66FFFFFF);
             snooze.setOnClickListener(v -> {
                 Reminders.later(this, cur, System.currentTimeMillis() + Reminders.snoozeMin(cur) * 60000L);
-                toast("Reminding you again in " + Reminders.snoozeMin(cur) + " min");
+                toast(MKLang.L(this, "Reminding you again in " + Reminders.snoozeMin(cur) + " min", "هفكّرك تاني بعد " + Reminders.snoozeMin(cur) + " دقيقة"));
                 after();
             });
             Button later = button("Later…", 0x1FFFFFFF, Color.WHITE, 0x66FFFFFF);
@@ -199,7 +199,7 @@ public class DoseAlertActivity extends Activity {
             root.addView(ok, full(64, 0));
         }
 
-        TextView app = text("Open the app", 15, LIGHT, false);
+        TextView app = text(MKLang.L(this, "Open the app", "افتح التطبيق"), 15, LIGHT, false);
         app.setPadding(dp(16), dp(18), dp(16), dp(6));
         app.setOnClickListener(v -> openApp());
         root.addView(app);
@@ -234,10 +234,10 @@ public class DoseAlertActivity extends Activity {
     private void askLater() {
         if (cur == null) return;
         final JSONObject item = cur;
-        String[] opts = {"In 30 minutes", "In 1 hour", "In 2 hours", "In 4 hours", "Pick a time…"};
+        String[] opts = MKLang.ar(this) ? new String[]{"بعد 30 دقيقة", "بعد ساعة", "بعد ساعتين", "بعد 4 ساعات", "اختار وقت…"} : new String[]{"In 30 minutes", "In 1 hour", "In 2 hours", "In 4 hours", "Pick a time…"};
         final int[] mins = {30, 60, 120, 240};
         new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle("Remind me about this dose")
+                .setTitle(MKLang.L(this, "Remind me about this dose", "فكّرني بالجرعة دي"))
                 .setItems(opts, (d, which) -> {
                     if (which < mins.length) {
                         long to = System.currentTimeMillis() + mins[which] * 60000L;
@@ -269,7 +269,7 @@ public class DoseAlertActivity extends Activity {
         Calendar k = Calendar.getInstance();
         k.setTimeInMillis(to);
         boolean tomorrow = k.get(Calendar.DAY_OF_YEAR) != Calendar.getInstance().get(Calendar.DAY_OF_YEAR);
-        toast("I'll remind you " + (tomorrow ? "tomorrow " : "") + "at " + DateFormat.getTimeFormat(this).format(new Date(to)));
+        toast(MKLang.L(this, "I'll remind you " + (tomorrow ? "tomorrow " : "") + "at ", "هفكّرك " + (tomorrow ? "بكرة " : "") + "الساعة ") + DateFormat.getTimeFormat(this).format(new Date(to)));
         if (cur != null && Reminders.notifId(cur) == Reminders.notifId(item)) cur = null;
         draw();
     }

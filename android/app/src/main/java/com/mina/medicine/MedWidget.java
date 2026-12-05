@@ -72,10 +72,10 @@ public class MedWidget extends AppWidgetProvider {
         }
 
         if (due != null) {
-            v.setTextViewText(R.id.w_head, "💊 DUE NOW");
+            v.setTextViewText(R.id.w_head, MKLang.L(c, "💊 DUE NOW", "💊 ميعادها دلوقتي"));
             v.setTextViewText(R.id.w_name, due.optString("name"));
             v.setTextViewText(R.id.w_when, due.optString("amt") + " · " + time(c, due.optLong("w")));
-            v.setTextViewText(R.id.w_more, dueCount > 1 ? "+" + (dueCount - 1) + " more due" : (next != null ? "Then " + next.optString("name") + " " + when(c, next.optLong("w")) : ""));
+            v.setTextViewText(R.id.w_more, dueCount > 1 ? MKLang.L(c, "+" + (dueCount - 1) + " more due", "+" + (dueCount - 1) + " كمان ميعادهم دلوقتي") : (next != null ? MKLang.L(c, "Then ", "وبعدها ") + next.optString("name") + " " + when(c, next.optLong("w")) : ""));
             v.setViewVisibility(R.id.w_taken, View.VISIBLE);
             Intent t = new Intent(c, ActionReceiver.class);
             t.putExtra("act", "taken");
@@ -84,15 +84,15 @@ public class MedWidget extends AppWidgetProvider {
             } catch (Exception ignored) { }
             v.setOnClickPendingIntent(R.id.w_taken, PendingIntent.getBroadcast(c, 5102, t, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         } else if (next != null) {
-            v.setTextViewText(R.id.w_head, "💊 NEXT DOSE");
+            v.setTextViewText(R.id.w_head, MKLang.L(c, "💊 NEXT DOSE", "💊 الجرعة الجاية"));
             v.setTextViewText(R.id.w_name, next.optString("name"));
             v.setTextViewText(R.id.w_when, next.optString("amt") + " · " + when(c, next.optLong("w")));
             v.setTextViewText(R.id.w_more, "");
             v.setViewVisibility(R.id.w_taken, View.GONE);
         } else {
-            v.setTextViewText(R.id.w_head, "💊 MEDICINE");
-            v.setTextViewText(R.id.w_name, "No doses coming up");
-            v.setTextViewText(R.id.w_when, "Tap to open the app");
+            v.setTextViewText(R.id.w_head, MKLang.L(c, "💊 MEDICINE", "💊 الدوا"));
+            v.setTextViewText(R.id.w_name, MKLang.L(c, "No doses coming up", "مفيش جرعات جاية"));
+            v.setTextViewText(R.id.w_when, MKLang.L(c, "Tap to open the app", "دوس عشان تفتح التطبيق"));
             v.setTextViewText(R.id.w_more, "");
             v.setViewVisibility(R.id.w_taken, View.GONE);
         }
@@ -107,7 +107,7 @@ public class MedWidget extends AppWidgetProvider {
         Calendar a = Calendar.getInstance(), b = Calendar.getInstance();
         b.setTimeInMillis(t);
         int d = (b.get(Calendar.YEAR) - a.get(Calendar.YEAR)) * 400 + b.get(Calendar.DAY_OF_YEAR) - a.get(Calendar.DAY_OF_YEAR);
-        String day = d == 0 ? "today" : d == 1 ? "tomorrow" : DateFormat.format("EEE d MMM", b).toString();
+        String day = d == 0 ? MKLang.L(c, "today", "النهارده") : d == 1 ? MKLang.L(c, "tomorrow", "بكرة") : DateFormat.format("EEE d MMM", b).toString();
         return day + " " + time(c, t);
     }
 }

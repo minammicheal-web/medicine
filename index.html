@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -7,6 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <title>Medicine</title>
+<script id="mkar-boot">(function(){var a='medicine',l='';try{l=localStorage.getItem(a+'-lang')||''}catch(e){}if(!l)l=/^ar/i.test(navigator.language||'')?'ar':'en';var r=document.documentElement;r.lang=l;r.dir=l==='ar'?'rtl':'ltr'})();</script>
 <style>
 :root{
   --bg:#f1f4f9;--card:#fff;--text:#0a1a33;--muted:#55647c;--line:#e0e6ef;
@@ -1583,6 +1584,534 @@ const go=()=>scan(document.body);if(document.body)go();document.addEventListener
 })();
 </script>
 <!-- mki:end -->
+<script id="mkar-cfg">window.MKAR_CFG={app:'medicine',before:'.ms[data-ms=theme]',wrap:''};window.MKAR_DICT=`Today — your doses|النهارده — جرعاتك
+Today ·|النهارده ·
+Today|النهارده
+Tomorrow|بكرة
+Yesterday|امبارح
+Medicines|الأدوية
+History|السجل
+People|الأشخاص
+Settings|الإعدادات
+More|المزيد
+Sections|الأقسام
+Back|رجوع
+Search|بحث
++ Add a person|+ إضافة شخص
++ Add|+ إضافة
++ I bought more|+ اشتريت تاني
+I bought more|اشتريت تاني
+Add a person|إضافة شخص
+Add a reading|إضافة قراءة
+Add Medicine|إضافة دوا
+Add medicine|إضافة دوا
+Add stock|إضافة مخزون
+Edit Medicine|تعديل الدوا
+Edit person|تعديل الشخص
+Edit|تعديل
+Clear record|مسح العلامة
+Delete this medicine|حذف الدوا ده
+Delete this person and their medicines|حذف الشخص ده وأدويته
+Search the web ↗|دوّر على النت ↗
+I took it already|أخدتها خلاص
+Remove the mark|شيل العلامة
+Repeat course|كرّر الكورس
+⏩ Reschedule this dose|⏩ أجّل الجرعة دي
+⏩ Move|⏩ نقل
+✓ Taken · next doses moved|✓ اتاخدت · الجرعات الجاية اتنقلت
+✓ Marked taken|✓ اتعلّمت إنها اتاخدت
+✓ Taken|✓ اتاخدت
+⏰ Later|⏰ بعدين
+💊 Test reminder|💊 تذكير تجربة
+💊 Time for|💊 ميعاد
+📄 Report for the doctor (PDF)|📄 تقرير للدكتور (PDF)
+📄 Report for the doctor|📄 تقرير للدكتور
+📷 Add a photo|📷 إضافة صورة
+🔎 Dose|🔎 الجرعة
+🩺 Remember to visit your doctor for a follow-up.|🩺 افتكر تروح للدكتور عشان المتابعة.
+Missed doses can be rescheduled from the dose list — the course end date moves with them.|الجرعات اللي فاتت ممكن تتأجل من قايمة الجرعات — وميعاد نهاية الكورس بيتحرك معاها.
+pick when to be reminded again|اختار امتى أفكّرك تاني
+you need|محتاج
+that was due at|اللي كان ميعادها
+, enough for|، تكفي لـ
+, highest|، أعلى قراءة
+, taken|، اتاخدت
+. Buy|. اشتري
+. First dose|. أول جرعة
+. I will remind you|. هفكّرك
+. Still need|. لسه محتاج
+1 box (30 tablets)|علبة واحدة (30 قرص)
+1 day after the last dose|بعد آخر جرعة بيوم
+1 day before|قبلها بيوم
+1 hour|ساعة
+1 month after the last dose|بعد آخر جرعة بشهر
+1 week after the last dose|بعد آخر جرعة بأسبوع
+1 week before|قبلها بأسبوع
+10 days before|قبلها بـ 10 أيام
+10 minutes|10 دقايق
+15 minutes|15 دقيقة
+2 boxes + 1 strip + 5 tablets|علبتين + شريط + 5 أقراص
+2 days before|قبلها بيومين
+2 hours|ساعتين
+2 weeks before|قبلها بأسبوعين
+3 days before|قبلها بـ 3 أيام
+30 minutes|30 دقيقة
+4 days before|قبلها بـ 4 أيام
+5 days before|قبلها بـ 5 أيام
+5 minutes|5 دقايق
+A notification for every dose|إشعار لكل جرعة
+Count my boxes and warn me before it runs out|احسب العلب ونبّهني قبل ما يخلص
+Quiet hours at night|ساعات هدوء بالليل
+Remind me to visit the doctor when a course ends|فكّرني أروح للدكتور لما الكورس يخلص
+A test notification will appear in 5 seconds|إشعار تجربة هيظهر بعد 5 ثواني
+Active medicines|الأدوية الحالية
+Active|حالي
+Add a medicine and the app reminds you of every dose.|ضيف دوا والتطبيق هيفكّرك بكل جرعة.
+Add your family so you can follow each person's medicines. Use the name buttons at the top of each page to switch between people.|ضيف عيلتك عشان تتابع أدوية كل واحد. استخدم أزرار الأسامي فوق كل صفحة عشان تنقل بين الأشخاص.
+After each dose, ask me for a reading|بعد كل جرعة، اطلب مني قراءة
+All medicines of|كل أدوية
+All people, medicines, doses and saved medicines are deleted from this phone.|كل الأشخاص والأدوية والجرعات والأدوية المحفوظة هتتمسح من الموبايل ده.
+All records|كل السجلات
+Allow display over other apps|اسمح بالظهور فوق التطبيقات التانية
+Allow full-screen alerts|اسمح بالتنبيهات اللي بتملا الشاشة
+Allow notifications, then try again|اسمح بالإشعارات وبعدين جرّب تاني
+Allow pop-ups to make the report|اسمح بالنوافذ المنبثقة عشان التقرير يتعمل
+Amount|الكمية
+Appearance|الشكل
+Application (cream)|دهان (كريم)
+January|يناير
+February|فبراير
+March|مارس
+April|أبريل
+May|مايو
+June|يونيو
+July|يوليو
+August|أغسطس
+September|سبتمبر
+October|أكتوبر
+November|نوفمبر
+December|ديسمبر
+Back up|نسخة احتياطية
+Blood pressure|الضغط
+Blood sugar|السكر
+Bottles|زجاجات
+Bottle|زجاجة
+Boxes|علب
+Box|علبة
+Buy to finish the course|اشتري عشان تكمّل الكورس
+Buy|اشتري
+Cancel|إلغاء
+Cartons|كراتين
+Carton|كرتونة
+Change photo|غيّر الصورة
+Choose the date and time of the first dose|اختار تاريخ ووقت أول جرعة
+Clear all finished courses|امسح كل الكورسات اللي خلصت
+Clear|مسح
+Cleared|اتمسح
+Close|إغلاق
+Confirm|تأكيد
+Correct what I have|صحّح اللي عندي
+Could not reach the medicine database. Check your internet connection and try again.|مقدرتش أوصل لقاعدة بيانات الأدوية. اتأكد من النت وجرّب تاني.
+Could not read that photo|مقدرتش أقرا الصورة دي
+Could not save the file|مقدرتش أحفظ الملف
+Could not send the test|مقدرتش أبعت التجربة
+Course ends|الكورس بيخلص
+Customer support — report a problem or suggest an idea|خدمة العملاء — بلّغ عن مشكلة أو اقترح فكرة
+Customer support|خدمة العملاء
+Dark|داكن
+Light|فاتح
+Follow device|زي الموبايل
+Data|البيانات
+Date|التاريخ
+Days|أيام
+Delete this reading?|تحذف القراءة دي؟
+Delete|حذف
+Deleted|اتحذف
+Did you mean:|قصدك:
+Display over other apps|الظهور فوق التطبيقات التانية
+Don't tell me|متقوليش
+Dose filled in — check it before saving|الجرعة اتكتبت — راجعها قبل الحفظ
+Dose suggestions come from the U.S. FDA drug label database (openFDA). They are general information — always follow your doctor's or pharmacist's instructions.|اقتراحات الجرعات جاية من نشرات الأدوية الأمريكية (openFDA). دي معلومات عامة — دايمًا امشي على كلام الدكتور أو الصيدلي.
+Doses in quiet hours|الجرعات في ساعات الهدوء
+Doses taken on time|جرعات اتاخدت في ميعادها
+Doses taken today|جرعات اتاخدت النهارده
+Doses taken|جرعات اتاخدت
+Doses taken, missed and put off, the notes you added, and your readings. On the next screen choose|الجرعات اللي اتاخدت واللي فاتت واللي اتأجلت، والملاحظات، والقراءات. في الشاشة الجاية اختار
+Due now|ميعادها دلوقتي
+Due|ميعادها
+Duration|المدة
+Each dose reminder has|كل تذكير جرعة فيه
+Each dose|كل جرعة
+Each medicine can have its own warning time — open it and tap Edit. Packs and counts are the same as in the Pharmacy app (Box › Strip › Tablet …).|كل دوا ممكن يبقى له ميعاد تنبيه لوحده — افتحه ودوس تعديل. العبوات والعدد زي تطبيق الصيدلية (علبة › شريط › قرص …).
+Enough for the whole course ✓|يكفي الكورس كله ✓
+Enough for|يكفي لـ
+Enough until|يكفي لحد
+Enter a name|اكتب اسم
+Enter how long you take it|اكتب هتاخده قد إيه
+Enter how many are in each pack|اكتب كام في كل عبوة
+Enter how much you bought|اكتب اشتريت قد إيه
+Enter how often it repeats|اكتب بيتكرر كل قد إيه
+Enter the amount of each dose|اكتب كمية كل جرعة
+Enter the medicine name|اكتب اسم الدوا
+Enter the reading|اكتب القراءة
+Enter|إدخال
+Erase all|امسح كله
+Erase everything?|تمسح كل حاجة؟
+Erase finished courses automatically|امسح الكورسات اللي خلصت لوحدها
+Erased|اتمسح
+Every 10 minutes (3 times)|كل 10 دقايق (3 مرات)
+Every 15 minutes (3 times)|كل 15 دقيقة (3 مرات)
+Every 5 minutes (3 times)|كل 5 دقايق (3 مرات)
+Every|كل
+Everyone|الكل
+Everything is stored on this phone only.|كل حاجة متخزنة على الموبايل ده بس.
+Everything|كل حاجة
+Fell asleep|نمت
+Felt sick|كنت تعبان
+Fill in the dose and schedule above to see how long it lasts.|اكتب الجرعة والمواعيد فوق عشان تعرف هيكفي قد إيه.
+Filled in from your saved|اتملت من المحفوظ
+Finished courses will be erased automatically|الكورسات اللي خلصت هتتمسح لوحدها
+Finished courses|كورسات خلصت
+Finished|خلص
+First dose|أول جرعة
+For how long|لمدة قد إيه
+For|لمدة
+Forgot|نسيت
+From|من
+Full screen · rings like an alarm|شاشة كاملة · بيرن زي المنبّه
+Full screen · short tone|شاشة كاملة · نغمة قصيرة
+Full-screen alerts are switched off for this app.|التنبيهات اللي بتملا الشاشة مقفولة للتطبيق ده.
+Hours|ساعات
+How a dose reminder looks|شكل تذكير الجرعة
+I'll remind you|هفكّرك
+Icon|الأيقونة
+If I don't answer, remind me again|لو مردتش، فكّرني تاني
+In stock|في المخزون
+Inhalers|بخاخات
+Inhaler|بخاخة
+It has run out|خلص
+Its doses and reminders are erased. The medicine stays saved for next time.|جرعاته وتذكيراته هتتمسح. الدوا هيفضل محفوظ للمرة الجاية.
+Keep the schedule|خلّي المواعيد زي ما هي
+Last 3 months|آخر 3 شهور
+Last 30 days|آخر 30 يوم
+Last 7 days|آخر 7 أيام
+Last dose (course ends)|آخر جرعة (الكورس بيخلص)
+Last dose was|آخر جرعة كانت
+Last dose — course finishes —|آخر جرعة — الكورس بيخلص —
+Later|بعدين
+Looking up “|بدوّر على “
+Loose|فرط
+Lower (diastolic)|الصغرى (الانبساطي)
+Made with the Medicine app. "On track" = doses taken out of doses that were due (taken, missed and skipped).|اتعمل بتطبيق Medicine. "الالتزام" = الجرعات اللي اتاخدت من الجرعات اللي كان ميعادها (اتاخدت، فاتت، واتخطّت).
+Make the report|اعمل التقرير
+Mark as taken|علّمها إنها اتاخدت
+Marked taken at|اتعلّمت إنها اتاخدت الساعة
+Me|أنا
+Medicine name|اسم الدوا
+Medicine report|تقرير الأدوية
+Medicines you add are remembered here.|الأدوية اللي بتضيفها بتتحفظ هنا.
+Missed, skipped, put off and rescheduled doses|الجرعات اللي فاتت واتخطّت واتأجلت واتغيّر ميعادها
+Missed doses|جرعات فاتت
+Missed|فاتت
+Months|شهور
+Move the next doses|انقل الجرعات الجاية
+Move this dose and the ones after it|انقل الجرعة دي واللي بعدها
+Moved · course ends|اتنقلت · الكورس بيخلص
+Name|الاسم
+New time|الوقت الجديد
+Next dose at|الجرعة الجاية الساعة
+Next dose stays at|الجرعة الجاية هتفضل الساعة
+Next dose|الجرعة الجاية
+No connection|مفيش اتصال
+No doses today|مفيش جرعات النهارده
+No doses yet. Past doses of the last 30 days show here.|لسه مفيش جرعات. جرعات آخر 30 يوم بتظهر هنا.
+No medicines yet|لسه مفيش أدوية
+No more doses coming up.|مفيش جرعات تانية جاية.
+No simple dose found — read the directions|ملقيتش جرعة بسيطة — اقرا الإرشادات
+No, I clear them myself|لا، همسحهم بنفسي
+No|لا
+Normal notification|إشعار عادي
+Not answered|مردّتش
+Not at home|مكنتش في البيت
+Note (optional)|ملاحظة (اختياري)
+Notes (optional)|ملاحظات (اختياري)
+Note|ملاحظة
+Nothing found for “|ملقيتش حاجة لـ “
+Nothing recorded in this period.|مفيش حاجة متسجلة في الفترة دي.
+Notifications are working. Try Snooze, Taken or Later.|الإشعارات شغالة. جرّب غفوة، أو اتاخدت، أو بعدين.
+Notifications work in the installed app|الإشعارات بتشتغل في التطبيق المتسطّب
+Now|دلوقتي
+On track|الالتزام
+Only put doses off to the morning if your doctor says the time is flexible.|متأجلش الجرعات للصبح غير لو الدكتور قال إن الميعاد مرن.
+Only this dose — remind me then|الجرعة دي بس — فكّرني وقتها
+Packs|عبوات
+Pack|عبوة
+Pens|أقلام
+Pen|قلم
+Period|الفترة
+Photo of the box or prescription|صورة العلبة أو الروشتة
+Pick a time that has not passed yet|اختار وقت لسه مجاش
+Pulse (optional)|النبض (اختياري)
+Put off — reminder at|اتأجلت — التذكير الساعة
+Put off|اتأجلت
+Quiet hours|ساعات الهدوء
+Ran out|خلص
+Read the full directions|اقرا الإرشادات كاملة
+Reading saved|القراءة اتحفظت
+Readings|القراءات
+Record blood pressure, sugar, temperature or weight. A medicine can also ask for a reading each time you take it (open it › Edit).|سجّل الضغط أو السكر أو الحرارة أو الوزن. والدوا كمان ممكن يطلب قراءة كل مرة تاخده (افتحه › تعديل).
+Reminder at|التذكير الساعة
+Reminders|التذكيرات
+Remove|شيل
+Repeat every|كرّر كل
+Replace everything with this backup?|تستبدل كل حاجة بالنسخة دي؟
+Reschedule dose|أجّل الجرعة
+Rescheduled|اتأجلت
+Restored|اترجعت
+Restore|استرجاع
+Right after the last dose|بعد آخر جرعة على طول
+Runs out after|بيخلص بعد
+Runs out|بيخلص
+Save &amp; set reminders|احفظ وظبّط التذكيرات
+Save & set reminders|احفظ وظبّط التذكيرات
+Save as PDF|احفظ PDF
+Save changes|احفظ التعديلات
+Saved medicines and their doses are kept, so they still pop up when you type the name again.|الأدوية المحفوظة وجرعاتها بتفضل موجودة، عشان تطلعلك لما تكتب الاسم تاني.
+Saved medicines|الأدوية المحفوظة
+Saved to|اتحفظ في
+Saved ·|اتحفظ ·
+Saved|اتحفظ
+Save|حفظ
+Searching the medicine database…|بدوّر في قاعدة بيانات الأدوية…
+See all doses ›|كل الجرعات ›
+Select all missed|اختار كل اللي فات
+Select date|اختار التاريخ
+Select time|اختار الوقت
+Send a test notification|ابعت إشعار تجربة
+Side effects|أعراض جانبية
+Silently (no sound)|من غير صوت
+Skipped|اتخطّت
+Skip|تخطّي
+Snooze for|الغفوة لمدة
+Snooze|غفوة
+So you can recognise the medicine quickly. Take a photo or pick one.|عشان تعرف الدوا بسرعة. صوّر أو اختار صورة.
+Source: U.S. FDA drug labels (openFDA). General information only — your doctor's prescription comes first.|المصدر: نشرات الأدوية الأمريكية (openFDA). معلومات عامة بس — روشتة الدكتور هي الأول.
+Starting later|هيبدأ بعدين
+Starts|بيبدأ
+Stock added|المخزون اتضاف
+Stock updated|المخزون اتحدّث
+Stock — how much medicine you have|المخزون — عندك قد إيه من الدوا
+Stock|المخزون
+Strips|شرايط
+Strip|شريط
+Suggested for adults:|المقترح للكبار:
+Support|الدعم
+Suppository|لبوس
+Tablespoon (15 ml)|معلقة كبيرة (15 مل)
+Teaspoon (5 ml)|معلقة صغيرة (5 مل)
+Tablets|أقراص
+Tablet|قرص
+Taking now|بياخده دلوقتي
+Taken|اتاخدت
+Take|خد
+Tap a dose to mark it · hold to select several|دوس على جرعة عشان تعلّمها · اضغط مطوّل عشان تختار كذا واحدة
+Tap a reading to delete it|دوس على قراءة عشان تحذفها
+Tell me a dose was missed after|قولّي إن الجرعة فاتت بعد
+Temperature|الحرارة
+That file is not a Medicine backup|الملف ده مش نسخة من Medicine
+That file is not a backup|الملف ده مش نسخة احتياطية
+That is a dose less than every 4 hours — please double-check.|دي جرعة أقل من كل 4 ساعات — راجعها تاني لو سمحت.
+That is enough for the whole course ✓|ده يكفي الكورس كله ✓
+That is|يعني
+The alert fills the screen when the phone is locked. To get it full screen while you're using the phone too, allow|التنبيه بيملا الشاشة لما الموبايل يكون مقفول. عشان يملا الشاشة وانت بتستخدم الموبايل كمان، اسمح بـ
+The course is complete. Remember to visit your doctor for a follow-up.|الكورس خلص. افتكر تروح للدكتور عشان المتابعة.
+The course now ends|الكورس دلوقتي بيخلص
+The dose due at|الجرعة اللي ميعادها
+The label has no simple dose to copy. Read it below, then enter the dose yourself in the fields underneath.|النشرة مفيهاش جرعة بسيطة أنقلها. اقراها تحت، واكتب الجرعة بنفسك في الخانات اللي تحتها.
+The missed-dose alert has a WhatsApp button for whoever follows that person — add their number in|تنبيه الجرعة اللي فاتت فيه زرار واتساب للي بيتابع الشخص ده — ضيف رقمه في
+The new time must be after the previous dose|الوقت الجديد لازم يكون بعد الجرعة اللي قبلها
+The other doses stay as they are. The course still ends|باقي الجرعات زي ما هي. الكورس لسه بيخلص
+The time taken must be after the previous dose|وقت الأخد لازم يكون بعد الجرعة اللي قبلها
+The whole course needs|الكورس كله محتاج
+Their WhatsApp number|رقم الواتساب بتاعه
+Their medicines and reminders are erased too.|أدويته وتذكيراته هتتمسح كمان.
+Theme|المظهر
+Time unit|وحدة الوقت
+Time|الوقت
+To finish the course buy|عشان تكمّل الكورس اشتري
+To|لـ
+Track stock|تابع المخزون
+Try the active ingredient written on the box (for example “paracetamol”), or just fill in the dose below yourself.|جرّب المادة الفعالة المكتوبة على العلبة (مثلاً “paracetamol”)، أو اكتب الجرعة تحت بنفسك.
+Tubes|أنابيب
+Tube|أنبوبة
+Turn on to enter how many boxes, strips and|شغّله عشان تكتب عدد العلب والشرايط و
+Type the medicine name first|اكتب اسم الدوا الأول
+Unit(s) (insulin)|وحدة (أنسولين)
+Unit|الوحدة
+Upcoming|الجاي
+Upper (systolic)|العليا (الانقباضي)
+Upset stomach|معدة تعبانة
+Use this dose|استخدم الجرعة دي
+Value|القيمة
+Warn me before it runs out|نبّهني قبل ما يخلص
+Warn new medicines before they run out|نبّه الأدوية الجديدة قبل ما تخلص
+Was due|كان ميعادها
+Weeks|أسابيع
+Weight|الوزن
+What happened|إيه اللي حصل
+When a dose is missed, the alert gets a button to send them a WhatsApp message.|لما جرعة تفوت، التنبيه هيبقى فيه زرار يبعتله رسالة واتساب.
+When quiet hours end|لما ساعات الهدوء تخلص
+When|امتى
+Who follows this person (optional)|مين بيتابع الشخص ده (اختياري)
+Why was it missed or put off?|فاتت أو اتأجلت ليه؟
+e.g. +20 100 123 4567|مثلاً +20 100 123 4567
+e.g. My son Ahmed|مثلاً ابني أحمد
+e.g. My wife|مثلاً مراتي
+e.g. Panadol, Augmentin|مثلاً بنادول، أوجمنتين
+e.g. after meals|مثلاً بعد الأكل
+e.g. before breakfast|مثلاً قبل الفطار
+e.g. blood pressure after a pressure medicine. Readings show in History and in the doctor report.|مثلاً الضغط بعد دوا الضغط. القراءات بتظهر في السجل وفي تقرير الدكتور.
+You bought|اشتريت
+You have now|عندك دلوقتي
+You have|عندك
+You will have|هيبقى عندك
+You|انت
+active medicine|دوا حالي
+course finished|الكورس خلص
+days before|أيام قبلها
+doses taken.|جرعات اتاخدت.
+finished course|كورس خلص
+has run out|خلص
+in a|في
+is running low|قرّب يخلص
+it runs out.|ما يخلص.
+marked skipped|اتعلّمت متخطّية
+marked taken|اتعلّمت إنها اتاخدت
+on time|في ميعادها
+once a day|مرة في اليوم
+once a week|مرة في الأسبوع
+or share it.|أو شاركه.
+readings yet.|قراءات لسه.
+the whole course ✓|الكورس كله ✓
+to finish the course.|عشان تكمّل الكورس.
+wasn't answered.|محدّش رد عليها.
+you bought.|اللي اشتريته.
+· active ingredient:|· المادة الفعالة:
+· after|· بعد
+· made|· اتعمل
+· pulse|· النبض
+· put off to|· اتأجلت لـ
+· put off|· اتأجلت
+· taken at|· اتاخدت الساعة
+· you have|· عندك
+— edit if needed|— عدّل لو محتاج
+— enough until|— يكفي لحد
+— tap to see the dose|— دوس عشان تشوف الجرعة
+Wallpaper colours|ألوان الخلفية
+Use the colours of your wallpaper (Material You)|استخدم ألوان خلفية الموبايل (Material You)
+OK|موافق
+AM|ص
+PM|م
+doses|جرعات
+dose|جرعة
+days|أيام
+day|يوم
+hours|ساعات
+hour|ساعة
+minutes|دقايق
+min|دقيقة
+weeks|أسابيع
+week|أسبوع
+months|شهور
+month|شهر
+times a day|مرات في اليوم
+every|كل
+tablets|أقراص
+tablet|قرص
+left|فاضل
+taken|اتاخدت
+missed|فاتت
+skipped|اتخطّت
+Sunday|الأحد
+Monday|الاتنين
+Tuesday|التلات
+Wednesday|الأربع
+Thursday|الخميس
+Friday|الجمعة
+Saturday|السبت
+Sun|أحد
+Mon|اتنين
+Tue|تلات
+Wed|أربع
+Thu|خميس
+Fri|جمعة
+Sat|سبت
+Jan|يناير
+Feb|فبراير
+Mar|مارس
+Apr|أبريل
+Jun|يونيو
+Jul|يوليو
+Aug|أغسطس
+Sep|سبتمبر
+Oct|أكتوبر
+Nov|نوفمبر
+Dec|ديسمبر
+active medicines|أدوية حالية
+Reset…|إعادة ضبط…
+and|و
+for|لمدة
+at|الساعة
+in|بعد
+now|دلوقتي
+re:(\\d+)d\\b|$1 يوم
+re:(\\d+)h\\b|$1 س
+re:(\\d+)m\\b|$1 د
+re:([؀-ۿ])\\(s\\)|$1`;</script>
+<!-- mkar:start · Arabic for apps written in English: the language switch in Settings and a translator that turns the page into Arabic from the app's dictionary (window.MKAR_DICT, lines "English|Arabic"). Same block in every app; configure through window.MKAR_CFG. -->
+<style id="mkar-css">
+.mkar-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 14px;flex-wrap:wrap}
+.mkar-row>span{font-size:15px;font-weight:600}
+.mkar-seg{display:inline-flex;background:var(--mk-tint,var(--soft,#dce7f8));border-radius:999px;padding:4px;gap:2px}
+.mkar-seg button{border:0;background:none;color:inherit;font:600 14px system-ui,sans-serif;min-height:36px;padding:0 16px;border-radius:999px;cursor:pointer}
+.mkar-seg button.on{background:var(--mk-card,var(--card,#fff));color:var(--mk-acc,var(--accent,#0d3b8c));box-shadow:0 1px 3px rgba(0,0,0,.15)}
+</style>
+<script id="mkar-js">(function(){
+var D=document,R=D.documentElement,C=window.MKAR_CFG||{},AR=R.lang==='ar';
+function set(l){try{localStorage.setItem((C.app||'app')+'-lang',l)}catch(e){}try{window.MKL&&MKL.set(l)}catch(e){}location.reload()}
+try{window.MKL&&MKL.set(AR?'ar':'en')}catch(e){}
+var M={},RX=null,RE=[];
+function build(){if(RX)return;String(window.MKAR_DICT||'').split('\n').forEach(function(l){if(l.slice(0,3)==='re:'){var j=l.lastIndexOf('|');if(j>3)try{RE.push([new RegExp(l.slice(3,j),'g'),l.slice(j+1)])}catch(e){}return}var i=l.indexOf('|');if(i>0){var k=l.slice(0,i).trim(),v=l.slice(i+1).trim();if(k){M[k]=v;var e=/^\p{Extended_Pictographic}\uFE0F?\s+/u;if(e.test(k)){var k2=k.replace(e,'');if(!(k2 in M))M[k2]=v.replace(e,'')}}}});
+ var ks=Object.keys(M).sort(function(a,b){return b.length-a.length}).map(function(k){return k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')});
+ RX=ks.length?new RegExp('(?<![A-Za-z])(?:'+ks.join('|')+')(?![A-Za-z])','g'):null}
+function tr(s){if(!AR||s==null)return s;s=String(s);if(!/[A-Za-z]/.test(s))return s;build();var t=M[s.trim()];if(t!=null)return s.replace(s.trim(),t);if(RX)s=s.replace(RX,function(m){return M[m]});for(var i=0;i<RE.length;i++)s=s.replace(RE[i][0],RE[i][1]);return s}
+var SKIP='script,style,textarea,[data-notr],[contenteditable],code,.mkar-row'+(C.skip?','+C.skip:'');
+var ATTR=['placeholder','aria-label','title'];
+function trNode(n){if(n.nodeType===3){var p=n.parentElement;if(!p||p.closest(SKIP))return;var v=n.data,t=tr(v);if(t!==v)n.data=t;return}
+ if(n.nodeType!==1||n.closest(SKIP))return;
+ var w=D.createTreeWalker(n,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT),c=n;
+ do{if(c.nodeType===3){var pe=c.parentElement;if(pe&&!pe.closest(SKIP)){var v=c.data;if(/[A-Za-z]/.test(v)){var t=tr(v);if(t!==v)c.data=t}}}
+  else for(var i=0;i<ATTR.length;i++){var a=c.getAttribute(ATTR[i]);if(a&&/[A-Za-z]/.test(a)){var b=tr(a);if(b!==a)c.setAttribute(ATTR[i],b)}}}while((c=w.nextNode()))}
+/* the language switch, added to Settings next to the theme control */
+function row(){var a=C.before&&D.querySelector(C.before);if(!a||D.querySelector('.mkar-row'))return;
+ var r=D.createElement('div');r.className='mkar-row';r.innerHTML='<span>'+(AR?'اللغة':'Language')+'</span><div class="mkar-seg"><button type="button" data-l="ar"'+(AR?' class="on"':'')+'>العربية</button><button type="button" data-l="en"'+(AR?'':' class="on"')+'>English</button></div>';
+ r.addEventListener('click',function(e){var b=e.target.closest('[data-l]');if(b&&(b.dataset.l==='ar')!==AR)set(b.dataset.l)});
+ var at=C.wrap?a.closest(C.wrap)||a:a;at.parentNode.insertBefore(r,C.after?at.nextSibling:at)}
+var q=new Set(),busy=false;
+function flush(){busy=false;var a=Array.from(q);q.clear();if(AR)a.forEach(function(n){if(n.isConnected)trNode(n)});row()}
+function go(){if(AR)trNode(D.body);row();
+ new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='characterData')q.add(m.target);else if(m.type==='attributes')q.add(m.target);else for(var j=0;j<m.addedNodes.length;j++)q.add(m.addedNodes[j])}
+  if(q.size&&!busy){busy=true;queueMicrotask(flush)}}).observe(D.body,AR?{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTR}:{childList:true,subtree:true})}
+if(D.body)go();else D.addEventListener('DOMContentLoaded',go);
+/* texts the page hands to the phone (notifications, widgets: JSON) or prints (HTML reports) */
+var NOK=/^(id|cid|pid|k|kind|name|wa|waname|phone|photo|img|url|key|tz|ch|act)$/;
+function trj(j){if(!AR)return j;try{var o=JSON.parse(j);(function w(x){if(Array.isArray(x))x.forEach(function(v,i){if(typeof v==='string')x[i]=tr(v);else if(v&&typeof v==='object')w(v)});else if(x&&typeof x==='object')for(var k in x){var v=x[k];if(typeof v==='string'){if(!NOK.test(k))x[k]=tr(v)}else if(v&&typeof v==='object')w(v)}})(o);return JSON.stringify(o)}catch(e){return j}}
+function trh(h){if(!AR)return h;var keep=[];h=String(h).replace(/<(style|script)[\s\S]*?<\/\1>/gi,function(m){keep.push(m.replace(/text-align:\s*left/g,'text-align:right'));return '\u0001'+(keep.length-1)+'\u0001'});
+ h=h.replace(/<html([^>]*)>/i,function(m,a){return '<html'+a.replace(/\s(lang|dir)="[^"]*"/g,'')+' lang="ar" dir="rtl">'}).replace(/>([^<]+)</g,function(m,t){return '>'+tr(t)+'<'});
+ return h.replace(/\u0001(\d+)\u0001/g,function(m,i){return keep[+i]})}
+window.MKAR={ar:AR,tr:tr,trj:trj,trh:trh,set:set};
+})();</script>
+<!-- mkar:end -->
 </head>
 <body>
 <div id="top"><header><button id="back" class="hide" aria-label="Back">‹</button><h1 id="title">Medicine</h1><button id="mkxSearch" type="button" aria-label="Search"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button><button id="gear" data-go="settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button></header>
@@ -2047,8 +2576,8 @@ function reportHtml(){
   return h+'<div class="foot">Made with the Medicine app. "On track" = doses taken out of doses that were due (taken, missed and skipped).</div></body></html>';
 }
 function makeReport(){
-  const html=reportHtml();closeModal();
-  if(window.Android&&typeof Android.printHtml==='function'){Android.printHtml(html,'Medicine report '+ymd(new Date()));return}
+  const html=MKAR.trh(reportHtml());closeModal();
+  if(window.Android&&typeof Android.printHtml==='function'){Android.printHtml(html,MKAR.tr('Medicine report')+' '+ymd(new Date()));return}
   const w=window.open('','_blank');if(!w){toast('Allow pop-ups to make the report');return}
   w.document.write(html);w.document.close();setTimeout(()=>w.print(),300);
 }
@@ -2873,9 +3402,9 @@ function syncNative(){
   syncT=setTimeout(()=>{
     try{
       const items=planItems();
-      window.Android.setPlan(JSON.stringify(items));
+      window.Android.setPlan(MKAR.trj(JSON.stringify(items)));
       if(typeof window.Android.dismiss==='function')window.Android.dismiss(JSON.stringify(answered()));
-      if(typeof window.Android.setWidget==='function')window.Android.setWidget(JSON.stringify(widgetData()));
+      if(typeof window.Android.setWidget==='function')window.Android.setWidget(MKAR.trj(JSON.stringify(widgetData())));
       if(stockToldDirty){stockToldDirty=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
       if(items.length&&!askedNotif&&typeof window.Android.notifStatus==='function'&&window.Android.notifStatus()!=='granted'){
         askedNotif=true;window.Android.askNotifications();
@@ -2898,7 +3427,7 @@ function testNotification(){
     const items=planItems();
     const tt=Date.now()+5000;
     items.push({t:tt,id:'test',k:remindKind(),sz:+S.settings.snooze||10,title:'💊 Test reminder',text:'Notifications are working. Try Snooze, Taken or Later.',cid:'test',dt:tt});
-    window.Android.setPlan(JSON.stringify(items));
+    window.Android.setPlan(MKAR.trj(JSON.stringify(items)));
     toast('A test notification will appear in 5 seconds');
   }catch(e){toast('Could not send the test')}
 }
@@ -3279,51 +3808,41 @@ if(D.readyState==='complete')setTimeout(start,0);else window.addEventListener('l
 <!-- mkx2:end -->
 <script id="mk-help">
 /* help content for this app: what each screen does (? button) and the FAQ page */
-window.MKHELP={
-screens:{
- home:{t:'Today — your doses',
-  d:'The doses that are due now, the next dose, today\'s list, and alerts when a medicine is running low or a course has finished.',
-  s:['When a dose is due, tap <b>✓ Taken</b> after you take it, or <b>Skip</b> if you won\'t take it.',
-   'Took the next dose early? Tap <b>I took it already</b> under <b>Next dose</b>.',
-   'Look at <b>Today</b> for every dose of the day and whether it was taken.',
-   'A 🛒 card means a medicine is running low: it tells you how much to buy to finish the course.'],
-  tips:['The round <b>+</b> button adds a medicine.','If you follow several people, use the name buttons at the top to switch between them.']},
- meds:{t:'Medicines',
-  d:'Every medicine: the ones you are taking now, the ones starting later, and finished courses.',
-  s:['Tap the round <b>+</b> button to add a medicine.','Tap a medicine to see its doses, stock and readings, or to edit it.','Tap <b>Clear all finished courses</b> to tidy the list.']},
- hist:{t:'History',
-  d:'The doses of the last 30 days: taken on time, late or missed, with any readings.',
-  s:['Read <b>Doses taken on time</b> and <b>Missed doses</b> at the top.','Scroll down for each day.','Tap <b>📄 Report for the doctor (PDF)</b> to share a report with your doctor.']},
- people:{t:'People',
-  d:'Follow the medicines of your family members, each one separately.',
-  s:['Tap <b>+ Add a person</b> and type their name.','Add a WhatsApp number of whoever follows that person, to get a button to tell them when a dose is missed.','Use the name buttons at the top of each page to switch between people.']},
- edit:{t:'Add or edit a medicine',
-  d:'The medicine, its dose, how often, for how long, and its stock.',
-  s:['Type the <b>Medicine name</b>. Saved medicines pop up as you type.',
-   'Set <b>Each dose</b> (the amount) and the <b>First dose</b> time.',
-   'Choose <b>Repeat every</b> (for example every 8 hours) and <b>For how long</b>.',
-   'Optional: add stock, notes, a photo of the box, or readings to ask for after each dose.',
-   'Tap <b>Save &amp; set reminders</b>.']},
- settings:{t:'Settings',
-  d:'Look, reminders, quiet hours, stock warnings, saved medicines and backup.',
-  s:['Choose the theme under <b>Appearance</b>.','Under <b>Reminders</b> choose how a dose reminder looks and how snooze works.','Set <b>Quiet hours</b> at night if needed.','Tap <b>Send a test notification</b> to check reminders work.','Under <b>Data</b> tap <b>Back up</b> to save a copy of everything.']},
- more:{t:'More',d:'The pages that do not fit on the bottom bar.',s:['Tap a page to open it.','Tap <b>Choose the bar buttons</b> to pick the pages on the bar.']}
-},
-faq:[
- {c:'edit',q:'How do I add a medicine?',k:'add new medicine',s:['Tap the round <b>+</b> button (on Today, Medicines or History).','Type the name, the dose and the first dose time.','Choose how often and for how long.','Tap <b>Save &amp; set reminders</b>.']},
- {c:'home',q:'How do I mark a dose as taken?',k:'taken dose done',s:['When the reminder comes, tap <b>✓ Taken</b> in the notification.','Or open <b>Today</b> and tap <b>✓ Taken</b> next to the dose.']},
- {c:'home',q:'I took a dose early. What do I do?',k:'early already',s:['Open <b>Today</b>.','Under <b>Next dose</b> tap <b>I took it already</b>.']},
- {c:'home',q:'I missed a dose. What happens?',k:'missed late reschedule',s:['After the time you set, the app tells you the dose was missed.','Missed doses can be rescheduled from the dose list; the course end date moves with them.','Always ask your doctor or pharmacist what to do about a missed dose.']},
- {c:'settings',q:'How do I snooze a reminder?',k:'snooze later',s:['In the reminder tap <b>Snooze</b>, or <b>Later…</b> to pick a time.','To change the snooze time open <b>Settings › Reminders › Snooze for</b>.']},
- {c:'settings',q:'The reminder does not ring. What should I check?',k:'notification not working sound',s:['Open <b>Settings</b> and make sure <b>A notification for every dose</b> is on.','Tap <b>Send a test notification</b>.','In the phone settings, allow notifications and alarms for the app and turn off battery saving for it.']},
- {c:'edit',q:'How do I track how much medicine is left?',k:'stock left run out buy',s:['Open the medicine and tap <b>Edit</b>.','Type how much you have (box, strip, tablet …).','The app warns you before it runs out and tells you how much to buy.']},
- {c:'edit',q:'How do I record a reading (like blood pressure)?',k:'reading pressure sugar',s:['Open the medicine and tap <b>Edit</b>.','Under <b>Readings</b> turn on <b>After each dose, ask me for a reading</b>.','Readings show in History and in the doctor report.']},
- {c:'people',q:'How do I follow medicines for a family member?',k:'family person profile',s:['Open <b>People</b> and tap <b>+ Add a person</b>.','Switch to them with the name buttons at the top.','Add their medicines as usual.']},
- {c:'hist',q:'How do I make a report for my doctor?',k:'report pdf doctor',s:['Open <b>History</b>.','Tap <b>📄 Report for the doctor (PDF)</b>.','Share or print the PDF.']},
- {c:'home',q:'How do I repeat a finished course?',k:'repeat again course',s:['On <b>Today</b>, find the card of the finished course.','Tap <b>Repeat course</b>.']},
- {c:'settings',q:'How do I back up my data?',k:'backup restore phone',s:['Open <b>Settings › Data</b>.','Tap <b>Back up</b> and keep the file.','On a new phone tap <b>Restore</b> and choose that file.']},
- {c:'',q:'How do I move between pages?',k:'swipe navigate',s:['Tap a page on the bottom bar, or swipe left or right.','The round house button at the top takes you to Today.']}
-]};
+window.MKHELP={"screens":{"home":{"t":{"en":"Today — your doses","ar":"النهارده — جرعاتك"},
+"d":{"en":"The doses that are due now, the next dose, today's list, and alerts when a medicine is running low or a course has finished.","ar":"الجرعات اللي ميعادها دلوقتي، والجرعة الجاية، وقايمة النهارده، وتنبيهات لما دوا يقرّب يخلص أو كورس يخلص."},
+"s":[{"en":"When a dose is due, tap <b>✓ Taken</b> after you take it, or <b>Skip</b> if you won't take it.","ar":"لما يجي ميعاد جرعة، دوس <b>✓ اتاخدت</b> بعد ما تاخدها، أو <b>تخطّي</b> لو مش هتاخدها."},{"en":"Took the next dose early? Tap <b>I took it already</b> under <b>Next dose</b>.","ar":"خدت الجرعة الجاية بدري؟ دوس <b>أخدتها خلاص</b> تحت <b>الجرعة الجاية</b>."},{"en":"Look at <b>Today</b> for every dose of the day and whether it was taken.","ar":"بص على <b>النهارده</b> عشان تشوف كل جرعات اليوم واتاخدت ولا لأ."},{"en":"A 🛒 card means a medicine is running low: it tells you how much to buy to finish the course.","ar":"كارت 🛒 معناه إن دوا قرّب يخلص: بيقولك تشتري قد إيه عشان تكمّل الكورس."}],"tips":[{"en":"The round <b>+</b> button adds a medicine.","ar":"زرار <b>+</b> المدوّر بيضيف دوا."},{"en":"If you follow several people, use the name buttons at the top to switch between them.","ar":"لو بتتابع كذا شخص، استخدم أزرار الأسامي فوق عشان تنقل بينهم."}]},
+"meds":{"t":{"en":"Medicines","ar":"الأدوية"},
+"d":{"en":"Every medicine: the ones you are taking now, the ones starting later, and finished courses.","ar":"كل الأدوية: اللي بتاخدها دلوقتي، واللي هتبدأ بعدين، والكورسات اللي خلصت."},
+"s":[{"en":"Tap the round <b>+</b> button to add a medicine.","ar":"دوس زرار <b>+</b> المدوّر عشان تضيف دوا."},{"en":"Tap a medicine to see its doses, stock and readings, or to edit it.","ar":"دوس على دوا عشان تشوف جرعاته ومخزونه وقراءاته، أو تعدّله."},{"en":"Tap <b>Clear all finished courses</b> to tidy the list.","ar":"دوس <b>امسح كل الكورسات اللي خلصت</b> عشان تنضّف القايمة."}]},
+"hist":{"t":{"en":"History","ar":"السجل"},
+"d":{"en":"The doses of the last 30 days: taken on time, late or missed, with any readings.","ar":"جرعات آخر 30 يوم: اللي اتاخدت في ميعادها، واللي اتأخرت أو فاتت، مع القراءات."},
+"s":[{"en":"Read <b>Doses taken on time</b> and <b>Missed doses</b> at the top.","ar":"اقرا <b>جرعات اتاخدت في ميعادها</b> و<b>جرعات فاتت</b> فوق."},{"en":"Scroll down for each day.","ar":"انزل تحت عشان تشوف كل يوم."},{"en":"Tap <b>📄 Report for the doctor (PDF)</b> to share a report with your doctor.","ar":"دوس <b>📄 تقرير للدكتور (PDF)</b> عشان تبعت تقرير لدكتورك."}]},
+"people":{"t":{"en":"People","ar":"الأشخاص"},
+"d":{"en":"Follow the medicines of your family members, each one separately.","ar":"تابع أدوية أفراد عيلتك، كل واحد لوحده."},
+"s":[{"en":"Tap <b>+ Add a person</b> and type their name.","ar":"دوس <b>+ إضافة شخص</b> واكتب اسمه."},{"en":"Add a WhatsApp number of whoever follows that person, to get a button to tell them when a dose is missed.","ar":"ضيف رقم واتساب اللي بيتابع الشخص ده، عشان يبقى فيه زرار تبلّغه بيه لما جرعة تفوت."},{"en":"Use the name buttons at the top of each page to switch between people.","ar":"استخدم أزرار الأسامي فوق كل صفحة عشان تنقل بين الأشخاص."}]},
+"edit":{"t":{"en":"Add or edit a medicine","ar":"إضافة أو تعديل دوا"},
+"d":{"en":"The medicine, its dose, how often, for how long, and its stock.","ar":"الدوا، وجرعته، وبيتاخد كل قد إيه، ولمدة قد إيه، ومخزونه."},
+"s":[{"en":"Type the <b>Medicine name</b>. Saved medicines pop up as you type.","ar":"اكتب <b>اسم الدوا</b>. الأدوية المحفوظة بتطلعلك وانت بتكتب."},{"en":"Set <b>Each dose</b> (the amount) and the <b>First dose</b> time.","ar":"حدّد <b>كل جرعة</b> (الكمية) ووقت <b>أول جرعة</b>."},{"en":"Choose <b>Repeat every</b> (for example every 8 hours) and <b>For how long</b>.","ar":"اختار <b>كرّر كل</b> (مثلاً كل 8 ساعات) و<b>لمدة قد إيه</b>."},{"en":"Optional: add stock, notes, a photo of the box, or readings to ask for after each dose.","ar":"اختياري: ضيف مخزون، أو ملاحظات، أو صورة العلبة، أو قراءات تتطلب بعد كل جرعة."},{"en":"Tap <b>Save &amp; set reminders</b>.","ar":"دوس <b>احفظ وظبّط التذكيرات</b>."}]},
+"settings":{"t":{"en":"Settings","ar":"الإعدادات"},
+"d":{"en":"Look, reminders, quiet hours, stock warnings, saved medicines and backup.","ar":"الشكل، والتذكيرات، وساعات الهدوء، وتنبيهات المخزون، والأدوية المحفوظة، والنسخة الاحتياطية."},
+"s":[{"en":"Choose the theme under <b>Appearance</b>.","ar":"اختار المظهر تحت <b>الشكل</b>."},{"en":"Under <b>Reminders</b> choose how a dose reminder looks and how snooze works.","ar":"تحت <b>التذكيرات</b> اختار شكل تذكير الجرعة وإزاي الغفوة بتشتغل."},{"en":"Set <b>Quiet hours</b> at night if needed.","ar":"ظبّط <b>ساعات الهدوء</b> بالليل لو محتاج."},{"en":"Tap <b>Send a test notification</b> to check reminders work.","ar":"دوس <b>ابعت إشعار تجربة</b> عشان تتأكد إن التذكيرات شغالة."},{"en":"Under <b>Data</b> tap <b>Back up</b> to save a copy of everything.","ar":"تحت <b>البيانات</b> دوس <b>نسخة احتياطية</b> عشان تحفظ نسخة من كل حاجة."}]},
+"more":{"t":{"en":"More","ar":"المزيد"},
+"d":{"en":"The pages that do not fit on the bottom bar.","ar":"الصفحات اللي مش واخدة مكان في الشريط اللي تحت."},
+"s":[{"en":"Tap a page to open it.","ar":"دوس على صفحة عشان تفتحها."},{"en":"Tap <b>Choose the bar buttons</b> to pick the pages on the bar.","ar":"دوس <b>اختار أزرار الشريط</b> عشان تختار الصفحات اللي على الشريط."}]}},
+"faq":[{"c":"edit","q":{"en":"How do I add a medicine?","ar":"أضيف دوا إزاي؟"},
+"k":"add new medicine إضافة دوا جديد","s":[{"en":"Tap the round <b>+</b> button (on Today, Medicines or History).","ar":"دوس زرار <b>+</b> المدوّر (في النهارده أو الأدوية أو السجل)."},{"en":"Type the name, the dose and the first dose time.","ar":"اكتب الاسم والجرعة ووقت أول جرعة."},{"en":"Choose how often and for how long.","ar":"اختار كل قد إيه ولمدة قد إيه."},{"en":"Tap <b>Save &amp; set reminders</b>.","ar":"دوس <b>احفظ وظبّط التذكيرات</b>."}]},{"c":"home","q":{"en":"How do I mark a dose as taken?","ar":"أعلّم إن الجرعة اتاخدت إزاي؟"},
+"k":"taken dose done اتاخدت جرعة خلاص","s":[{"en":"When the reminder comes, tap <b>✓ Taken</b> in the notification.","ar":"لما التذكير ييجي، دوس <b>✓ اتاخدت</b> في الإشعار."},{"en":"Or open <b>Today</b> and tap <b>✓ Taken</b> next to the dose.","ar":"أو افتح <b>النهارده</b> ودوس <b>✓ اتاخدت</b> جنب الجرعة."}]},{"c":"home","q":{"en":"I took a dose early. What do I do?","ar":"خدت جرعة بدري، أعمل إيه؟"},
+"k":"early already بدري خلاص","s":[{"en":"Open <b>Today</b>.","ar":"افتح <b>النهارده</b>."},{"en":"Under <b>Next dose</b> tap <b>I took it already</b>.","ar":"تحت <b>الجرعة الجاية</b> دوس <b>أخدتها خلاص</b>."}]},{"c":"home","q":{"en":"I missed a dose. What happens?","ar":"جرعة فاتتني، إيه اللي بيحصل؟"},
+"k":"missed late reschedule فاتت اتأخرت تأجيل","s":[{"en":"After the time you set, the app tells you the dose was missed.","ar":"بعد الوقت اللي انت محدده، التطبيق بيقولك إن الجرعة فاتت."},{"en":"Missed doses can be rescheduled from the dose list; the course end date moves with them.","ar":"الجرعات اللي فاتت ممكن تتأجل من قايمة الجرعات؛ وميعاد نهاية الكورس بيتحرك معاها."},{"en":"Always ask your doctor or pharmacist what to do about a missed dose.","ar":"دايمًا اسأل الدكتور أو الصيدلي تعمل إيه في الجرعة اللي فاتت."}]},{"c":"settings","q":{"en":"How do I snooze a reminder?","ar":"أعمل غفوة للتذكير إزاي؟"},
+"k":"snooze later غفوة بعدين","s":[{"en":"In the reminder tap <b>Snooze</b>, or <b>Later…</b> to pick a time.","ar":"في التذكير دوس <b>غفوة</b>، أو <b>بعدين…</b> عشان تختار وقت."},{"en":"To change the snooze time open <b>Settings › Reminders › Snooze for</b>.","ar":"عشان تغيّر مدة الغفوة افتح <b>الإعدادات › التذكيرات › الغفوة لمدة</b>."}]},{"c":"settings","q":{"en":"The reminder does not ring. What should I check?","ar":"التذكير مش بيرن، أشوف إيه؟"},
+"k":"notification not working sound إشعار مش شغال صوت","s":[{"en":"Open <b>Settings</b> and make sure <b>A notification for every dose</b> is on.","ar":"افتح <b>الإعدادات</b> واتأكد إن <b>إشعار لكل جرعة</b> شغال."},{"en":"Tap <b>Send a test notification</b>.","ar":"دوس <b>ابعت إشعار تجربة</b>."},{"en":"In the phone settings, allow notifications and alarms for the app and turn off battery saving for it.","ar":"في إعدادات الموبايل، اسمح بالإشعارات والمنبّهات للتطبيق واقفل توفير البطارية ليه."}]},{"c":"edit","q":{"en":"How do I track how much medicine is left?","ar":"أتابع فاضل قد إيه من الدوا إزاي؟"},
+"k":"stock left run out buy مخزون فاضل يخلص اشتري","s":[{"en":"Open the medicine and tap <b>Edit</b>.","ar":"افتح الدوا ودوس <b>تعديل</b>."},{"en":"Type how much you have (box, strip, tablet …).","ar":"اكتب عندك قد إيه (علبة، شريط، قرص …)."},{"en":"The app warns you before it runs out and tells you how much to buy.","ar":"التطبيق بينبّهك قبل ما يخلص وبيقولك تشتري قد إيه."}]},{"c":"edit","q":{"en":"How do I record a reading (like blood pressure)?","ar":"أسجّل قراءة (زي الضغط) إزاي؟"},
+"k":"reading pressure sugar قراءة ضغط سكر","s":[{"en":"Open the medicine and tap <b>Edit</b>.","ar":"افتح الدوا ودوس <b>تعديل</b>."},{"en":"Under <b>Readings</b> turn on <b>After each dose, ask me for a reading</b>.","ar":"تحت <b>القراءات</b> شغّل <b>بعد كل جرعة، اطلب مني قراءة</b>."},{"en":"Readings show in History and in the doctor report.","ar":"القراءات بتظهر في السجل وفي تقرير الدكتور."}]},{"c":"people","q":{"en":"How do I follow medicines for a family member?","ar":"أتابع أدوية حد من العيلة إزاي؟"},
+"k":"family person profile عيلة شخص","s":[{"en":"Open <b>People</b> and tap <b>+ Add a person</b>.","ar":"افتح <b>الأشخاص</b> ودوس <b>+ إضافة شخص</b>."},{"en":"Switch to them with the name buttons at the top.","ar":"انقل له من أزرار الأسامي فوق."},{"en":"Add their medicines as usual.","ar":"ضيف أدويته عادي."}]},{"c":"hist","q":{"en":"How do I make a report for my doctor?","ar":"أعمل تقرير للدكتور إزاي؟"},
+"k":"report pdf doctor تقرير pdf دكتور","s":[{"en":"Open <b>History</b>.","ar":"افتح <b>السجل</b>."},{"en":"Tap <b>📄 Report for the doctor (PDF)</b>.","ar":"دوس <b>📄 تقرير للدكتور (PDF)</b>."},{"en":"Share or print the PDF.","ar":"شارك الـ PDF أو اطبعه."}]},{"c":"home","q":{"en":"How do I repeat a finished course?","ar":"أكرّر كورس خلص إزاي؟"},
+"k":"repeat again course كرّر تاني كورس","s":[{"en":"On <b>Today</b>, find the card of the finished course.","ar":"في <b>النهارده</b>، دوّر على كارت الكورس اللي خلص."},{"en":"Tap <b>Repeat course</b>.","ar":"دوس <b>كرّر الكورس</b>."}]},{"c":"settings","q":{"en":"How do I back up my data?","ar":"أعمل نسخة احتياطية إزاي؟"},
+"k":"backup restore phone نسخة استرجاع موبايل","s":[{"en":"Open <b>Settings › Data</b>.","ar":"افتح <b>الإعدادات › البيانات</b>."},{"en":"Tap <b>Back up</b> and keep the file.","ar":"دوس <b>نسخة احتياطية</b> واحتفظ بالملف."},{"en":"On a new phone tap <b>Restore</b> and choose that file.","ar":"على موبايل جديد دوس <b>استرجاع</b> واختار الملف ده."}]},{"c":"","q":{"en":"How do I move between pages?","ar":"أنقل بين الصفحات إزاي؟"},
+"k":"swipe navigate سحب تنقل","s":[{"en":"Tap a page on the bottom bar, or swipe left or right.","ar":"دوس على صفحة في الشريط اللي تحت، أو اسحب يمين أو شمال."},{"en":"The round house button at the top takes you to Today.","ar":"زرار البيت المدوّر فوق بيرجّعك للنهارده."}]}]};
 Object.assign(window.MKCFG,{
  home:()=>{if(__app.view()==='home')return false;__app.go('home');return true},
  help:{name:'Medicine',at:'#mkxSearch',
