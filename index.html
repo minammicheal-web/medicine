@@ -2067,7 +2067,10 @@ now|دلوقتي
 re:(\\d+)d\\b|$1 يوم
 re:(\\d+)h\\b|$1 س
 re:(\\d+)m\\b|$1 د
-re:([؀-ۿ])\\(s\\)|$1`;</script>
+re:([؀-ۿ])\\(s\\)|$1
+Reset…|إعادة ضبط…
+re:(\\d) AM\\b|$1 ص
+re:(\\d) PM\\b|$1 م`;</script>
 <!-- mkar:start · Arabic for apps written in English: the language switch in Settings and a translator that turns the page into Arabic from the app's dictionary (window.MKAR_DICT, lines "English|Arabic"). Same block in every app; configure through window.MKAR_CFG. -->
 <style id="mkar-css">
 .mkar-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 14px;flex-wrap:wrap}
@@ -2082,16 +2085,20 @@ function set(l){try{localStorage.setItem((C.app||'app')+'-lang',l)}catch(e){}try
 try{window.MKL&&MKL.set(AR?'ar':'en')}catch(e){}
 var M={},RX=null,RE=[];
 function build(){if(RX)return;String(window.MKAR_DICT||'').split('\n').forEach(function(l){if(l.slice(0,3)==='re:'){var j=l.lastIndexOf('|');if(j>3)try{RE.push([new RegExp(l.slice(3,j),'g'),l.slice(j+1)])}catch(e){}return}var i=l.indexOf('|');if(i>0){var k=l.slice(0,i).trim(),v=l.slice(i+1).trim();if(k){M[k]=v;var e=/^\p{Extended_Pictographic}\uFE0F?\s+/u;if(e.test(k)){var k2=k.replace(e,'');if(!(k2 in M))M[k2]=v.replace(e,'')}}}});
- var ks=Object.keys(M).sort(function(a,b){return b.length-a.length}).map(function(k){return k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')});
+ var DT=/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|January|February|March|April|June|July|August|September|October|November|December|Sun|Mon|Tue|Wed|Thu|Fri|Sat|Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)$/;
+ /* one capitalised word (a label like "Start") is only translated when it is the whole text, so names the user typed stay as they are */
+ var ks=Object.keys(M).filter(function(k){return !/^[A-Z][A-Za-z]*$/.test(k)||DT.test(k)}).sort(function(a,b){return b.length-a.length}).map(function(k){return k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')});
  RX=ks.length?new RegExp('(?<![A-Za-z])(?:'+ks.join('|')+')(?![A-Za-z])','g'):null}
 function tr(s){if(!AR||s==null)return s;s=String(s);if(!/[A-Za-z]/.test(s))return s;build();var t=M[s.trim()];if(t!=null)return s.replace(s.trim(),t);if(RX)s=s.replace(RX,function(m){return M[m]});for(var i=0;i<RE.length;i++)s=s.replace(RE[i][0],RE[i][1]);return s}
 var SKIP='script,style,textarea,[data-notr],[contenteditable],code,.mkar-row'+(C.skip?','+C.skip:'');
 var ATTR=['placeholder','aria-label','title'];
-function trNode(n){if(n.nodeType===3){var p=n.parentElement;if(!p||p.closest(SKIP))return;var v=n.data,t=tr(v);if(t!==v)n.data=t;return}
+var DONE=new WeakMap();
+function trText(n){var v=n.data;if(DONE.get(n)===v||!/[A-Za-z]/.test(v))return;var t=tr(v);DONE.set(n,t);if(t!==v)n.data=t}
+function trNode(n){if(n.nodeType===3){var p=n.parentElement;if(!p||p.closest(SKIP))return;trText(n);return}
  if(n.nodeType!==1||n.closest(SKIP))return;
  var w=D.createTreeWalker(n,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT),c=n;
- do{if(c.nodeType===3){var pe=c.parentElement;if(pe&&!pe.closest(SKIP)){var v=c.data;if(/[A-Za-z]/.test(v)){var t=tr(v);if(t!==v)c.data=t}}}
-  else for(var i=0;i<ATTR.length;i++){var a=c.getAttribute(ATTR[i]);if(a&&/[A-Za-z]/.test(a)){var b=tr(a);if(b!==a)c.setAttribute(ATTR[i],b)}}}while((c=w.nextNode()))}
+ do{if(c.nodeType===3){var pe=c.parentElement;if(pe&&!pe.closest(SKIP))trText(c)}
+  else for(var i=0;i<ATTR.length;i++){var a=c.getAttribute(ATTR[i]);if(a&&/[A-Za-z]/.test(a)&&c.getAttribute('data-mkar-'+ATTR[i])!==a){var b=tr(a);c.setAttribute('data-mkar-'+ATTR[i],b);if(b!==a)c.setAttribute(ATTR[i],b)}}}while((c=w.nextNode()))}
 /* the language switch, added to Settings next to the theme control */
 function row(){var a=C.before&&D.querySelector(C.before);if(!a||D.querySelector('.mkar-row'))return;
  var r=D.createElement('div');r.className='mkar-row';r.innerHTML='<span>'+(AR?'اللغة':'Language')+'</span><div class="mkar-seg"><button type="button" data-l="ar"'+(AR?' class="on"':'')+'>العربية</button><button type="button" data-l="en"'+(AR?'':' class="on"')+'>English</button></div>';

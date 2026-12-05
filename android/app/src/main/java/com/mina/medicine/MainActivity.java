@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType(image ? "image/*" : "*/*");
-                Intent chooser = Intent.createChooser(i, image ? MKLang.L(this, "Add a photo", "إضافة صورة") : MKLang.L(this, "Choose file", "اختار ملف"));
+                Intent chooser = Intent.createChooser(i, image ? MKLang.L(MainActivity.this, "Add a photo", "إضافة صورة") : MKLang.L(MainActivity.this, "Choose file", "اختار ملف"));
                 // photos: offer the camera too (the picture is saved in Pictures/Medicine)
                 if (image && Build.VERSION.SDK_INT >= 29) {
                     try {
