@@ -74,7 +74,7 @@ public class M3Update {
                 c.setRequestProperty("User-Agent", "M3Update/" + act.getPackageName());
                 c.setConnectTimeout(15000); c.setReadTimeout(20000);
                 int code = c.getResponseCode();
-                if (code != 200) { send("{\"type\":\"error\",\"msg\":" + q("HTTP " + code) + "}"); return; }
+                if (code != 200) { checkByPage("HTTP " + code); return; }
                 InputStream in = c.getInputStream();
                 ByteArrayOutputStream bo = new ByteArrayOutputStream();
                 byte[] b = new byte[8192]; int n;
@@ -94,9 +94,35 @@ public class M3Update {
                 send("{\"type\":\"check\",\"current\":" + versionCode() + ",\"latest\":" + latest + ",\"name\":" + q(r.optString("name")) +
                         ",\"size\":" + size + ",\"hasApk\":" + (url != null) + ",\"canInstall\":" + canInstall() + "}");
             } catch (Exception e) {
-                send("{\"type\":\"error\",\"msg\":" + q(String.valueOf(e.getMessage())) + "}");
+                checkByPage(String.valueOf(e.getMessage()));
             }
         }).start();
+    }
+
+    /**
+     * Second way to find the newest release, used when the GitHub API refuses (it allows only 60 checks
+     * an hour per internet address, often shared by many homes): github.com/.../releases/latest
+     * redirects to .../releases/tag/vN, and the APK is always at .../releases/download/vN/Medicine.apk.
+     */
+    private void checkByPage(String why) {
+        try {
+            String base = "https://github.com/minammicheal-web/" + repo + "/releases";
+            HttpURLConnection c = (HttpURLConnection) new URL(base + "/latest").openConnection();
+            c.setInstanceFollowRedirects(false);
+            c.setRequestProperty("User-Agent", "M3Update/" + act.getPackageName());
+            c.setConnectTimeout(15000); c.setReadTimeout(20000);
+            int code = c.getResponseCode();
+            String loc = c.getHeaderField("Location");
+            c.disconnect();
+            if (loc == null || !loc.contains("/tag/")) throw new Exception(why + ", HTTP " + code);
+            String tag = loc.substring(loc.lastIndexOf('/') + 1);
+            int latest = Integer.parseInt(tag.replaceAll("[^0-9]", ""));
+            apkUrl = base + "/download/" + tag + "/Medicine.apk"; apkSize = 0;
+            send("{\"type\":\"check\",\"current\":" + versionCode() + ",\"latest\":" + latest + ",\"name\":" + q(tag) +
+                    ",\"size\":0,\"hasApk\":true,\"canInstall\":" + canInstall() + "}");
+        } catch (Exception e) {
+            send("{\"type\":\"error\",\"msg\":" + q(String.valueOf(e.getMessage())) + "}");
+        }
     }
 
     @JavascriptInterface

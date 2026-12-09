@@ -1515,7 +1515,7 @@ window.onM3U=function(m){if(!m)return;
  else if(m.type==='done')show('ok',T('Updated','اتحدث'),'',null,undefined,2500)
  else if(m.type==='cancel')show('avail',T('Update cancelled','التحديث اتلغى'),T('Tap Update to try again','دوس تحديث تاني'),T('Update','تحديث'))
  else if(m.type==='error'){if(st.state==='dl'||st.state==='inst')show('err2',T('Update failed','التحديث منفعش'),T('Check the internet and try again','اتأكد من النت وجرب تاني'),T('Retry','حاول تاني'));
-  else if(st.manual)show('err',T("Couldn't check for updates","مقدرتش أدور على تحديث"),T('Check the internet and try again','اتأكد من النت وجرب تاني'),null,undefined,3200)}};
+  else if(st.manual)show('err',T("Couldn't check for updates","مقدرتش أدور على تحديث"),T('Check the internet and try again','اتأكد من النت وجرب تاني')+(m.msg?' ('+m.msg+')':''),null,undefined,6000)}};
 /* settings entry: a twin of the Customer support row */
 var VER=0;try{VER=U?JSON.parse(U.info()).version:0}catch(e){}
 function addRow(){var fb=D.querySelectorAll('[data-m3fb]');
