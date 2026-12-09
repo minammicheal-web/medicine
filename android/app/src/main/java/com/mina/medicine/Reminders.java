@@ -34,7 +34,7 @@ import org.json.JSONObject;
  *   sz = snooze minutes.
  *
  * What the person does from a notification or the full-screen alert is kept in "events" until the
- * page picks it up: {cid, dt, s:"taken"|"later", at, to, item}.
+ * page picks it up: {cid, dt, s:"taken"|"skipped"|"later", at, to, why, item}.
  */
 final class Reminders {
     static final String CH_REMIND = "doses";
@@ -198,13 +198,24 @@ final class Reminders {
 
     /** Marks a dose as taken (from the notification or the full-screen alert). */
     static synchronized void taken(Context c, JSONObject item) {
+        answer(c, item, "taken", null);
+    }
+
+    /** Marks a dose as skipped, with the reason the person chose (from the full-screen alert). */
+    static synchronized void skipped(Context c, JSONObject item, String why) {
+        answer(c, item, "skipped", why);
+    }
+
+    private static void answer(Context c, JSONObject item, String s, String why) {
         if (item == null) return;
         String cid = item.optString("cid");
         long dt = item.optLong("dt", 0);
         clear(c, item);
         if (cid.isEmpty() || dt <= 0) return;
         try {
-            addEvent(c, new JSONObject().put("cid", cid).put("dt", dt).put("s", "taken").put("at", System.currentTimeMillis()));
+            JSONObject e = new JSONObject().put("cid", cid).put("dt", dt).put("s", s).put("at", System.currentTimeMillis());
+            if (why != null && !why.trim().isEmpty()) e.put("why", why.trim());
+            addEvent(c, e);
             // forget a pending "later" reminder for the same dose
             JSONArray a = arr(c, KEY), keep = new JSONArray();
             for (int i = 0; i < a.length(); i++) {

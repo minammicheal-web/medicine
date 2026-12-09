@@ -29,7 +29,7 @@ import org.json.JSONObject;
 
 /**
  * The full-screen dose alert (like Samsung Reminder): shows over the lock screen, wakes the screen,
- * and offers Snooze, Taken and Later. It stays until each waiting reminder is answered; Back only
+ * and offers Taken, Snooze, Later and Skip (with a reason). It stays until each waiting reminder is answered; Back only
  * hides it (the notification stays).
  */
 public class DoseAlertActivity extends Activity {
@@ -193,6 +193,10 @@ public class DoseAlertActivity extends Activity {
             row.addView(snooze, l1);
             row.addView(later, l2);
             root.addView(row, full(58, 12));
+
+            Button skip = button(MKLang.L(this, "Skip this dose", "تخطّي الجرعة دي"), 0x14FF8A80, 0xFFFFB4AB, 0x66FFB4AB);
+            skip.setOnClickListener(v -> askSkip());
+            root.addView(skip, full(54, 12));
         } else {
             Button ok = button("OK", LIGHT, INK, 0);
             ok.setOnClickListener(v -> { Reminders.clear(this, cur); after(); });
@@ -270,6 +274,51 @@ public class DoseAlertActivity extends Activity {
         k.setTimeInMillis(to);
         boolean tomorrow = k.get(Calendar.DAY_OF_YEAR) != Calendar.getInstance().get(Calendar.DAY_OF_YEAR);
         toast(MKLang.L(this, "I'll remind you " + (tomorrow ? "tomorrow " : "") + "at ", "هفكّرك " + (tomorrow ? "بكرة " : "") + "الساعة ") + DateFormat.getTimeFormat(this).format(new Date(to)));
+        if (cur != null && Reminders.notifId(cur) == Reminders.notifId(item)) cur = null;
+        draw();
+    }
+
+    // ---------------------------------------------------------------- "Skip"
+
+    /** Reasons in English are what the app keeps (the app shows them in Arabic when set to Arabic). */
+    private static final String[] WHY_EN = {"Busy", "Medicine not with me", "Ran out", "Not at home", "Felt sick", "Side effects"};
+    private static final String[] WHY_AR = {"كنت مشغول", "الدوا مش معايا", "الدوا خلص", "مكنتش في البيت", "كنت تعبان", "أعراض جانبية"};
+
+    private void askSkip() {
+        if (cur == null) return;
+        final JSONObject item = cur;
+        boolean ar = MKLang.ar(this);
+        String[] opts = new String[WHY_EN.length + 1];
+        for (int i = 0; i < WHY_EN.length; i++) opts[i] = ar ? WHY_AR[i] : WHY_EN[i];
+        opts[WHY_EN.length] = ar ? "سبب تاني…" : "Other reason…";
+        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(MKLang.L(this, "Why are you skipping this dose?", "ليه هتتخطّى الجرعة دي؟"))
+                .setItems(opts, (d, which) -> {
+                    if (which < WHY_EN.length) skipWith(item, WHY_EN[which]);
+                    else askOtherReason(item);
+                })
+                .setNegativeButton(MKLang.L(this, "Cancel", "إلغاء"), null)
+                .show();
+    }
+
+    private void askOtherReason(final JSONObject item) {
+        final android.widget.EditText in = new android.widget.EditText(this);
+        in.setHint(MKLang.L(this, "Write the reason", "اكتب السبب"));
+        in.setSingleLine(true);
+        LinearLayout box = new LinearLayout(this);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+        box.addView(in, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(MKLang.L(this, "Why are you skipping this dose?", "ليه هتتخطّى الجرعة دي؟"))
+                .setView(box)
+                .setPositiveButton(MKLang.L(this, "Skip", "تخطّي"), (d, w) -> skipWith(item, in.getText().toString()))
+                .setNegativeButton(MKLang.L(this, "Cancel", "إلغاء"), null)
+                .show();
+    }
+
+    private void skipWith(JSONObject item, String why) {
+        Reminders.skipped(this, item, why);
+        toast(MKLang.L(this, "Dose skipped", "الجرعة اتخطّت"));
         if (cur != null && Reminders.notifId(cur) == Reminders.notifId(item)) cur = null;
         draw();
     }

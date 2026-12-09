@@ -57,7 +57,7 @@ public class MedWidget extends AppWidgetProvider {
             for (int j = 0; j < ev.length(); j++) {
                 JSONObject e = ev.optJSONObject(j);
                 if (e != null && e.optString("cid").equals(o.optString("cid")) && e.optLong("dt") == o.optLong("dt")) {
-                    if ("taken".equals(e.optString("s"))) done = true;
+                    if ("taken".equals(e.optString("s")) || "skipped".equals(e.optString("s"))) done = true;
                     else w = e.optLong("to", w);
                 }
             }
